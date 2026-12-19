@@ -90,7 +90,6 @@ td.today{box-shadow:inset 3px 0 0 var(--today)}
 </header>
 <div class="stand" id="stand"></div>
 <div class="wrap">
-  <div class="scroller"><table id="cal"></table></div>
   <section id="admin" class="hidden">
     <h2>Buchungen bearbeiten</h2>
     <div class="box token hidden" id="tokenbox">
@@ -117,6 +116,7 @@ td.today{box-shadow:inset 3px 0 0 var(--today)}
       <div class="msg" id="editmsg" role="alert"></div>
     </div>
   </section>
+  <div class="scroller"><table id="cal"></table></div>
   <h2 id="lt">Buchungen</h2>
   <div class="box list"><table id="list"></table></div>
 </div>
@@ -209,7 +209,7 @@ function editorHtml(){
 }
 function openEditor(){
   $("admin").classList.remove("hidden");$("editmsg").textContent="";
-  if(!store.get("belegung-token")){$("tokenbox").classList.remove("hidden");$("editorbox").classList.add("hidden");return}
+  if(!store.get("belegung-token")){$("tokenbox").classList.remove("hidden");$("editorbox").classList.add("hidden");$("admin").scrollIntoView({behavior:"smooth",block:"start"});$("token").focus();return}
   $("tokenbox").classList.add("hidden");
   draft=BUCHUNGEN.map(b=>b.slice()).sort((a,b)=>a[0]<b[0]?-1:1);
   $("editor").innerHTML=editorHtml();$("editorbox").classList.remove("hidden");
