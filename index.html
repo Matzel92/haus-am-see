@@ -57,7 +57,7 @@ td.today{box-shadow:inset 3px 0 0 var(--today)}
 #lock input[type=password],#lock input[type=text]{padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);width:100%}
 .msg{min-height:20px;color:var(--danger)}
 .msg.ok{color:var(--ok)}
-.editor{padding:12px}
+.stats{margin-bottom:8px}.stats table{min-width:520px}.stats th,.stats td{height:auto;padding:6px 10px;text-align:right;white-space:nowrap}.stats th:first-child,.stats td:first-child{text-align:left}.stats tr.sum td{font-weight:600}.editor{padding:12px}
 .editor table{min-width:820px}
 .editor td{padding:4px;height:auto;white-space:normal}
 .editor input,.editor select{width:100%;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
@@ -91,6 +91,8 @@ td.today{box-shadow:inset 3px 0 0 var(--today)}
 <div class="stand" id="stand"></div>
 <div class="wrap">
   <section id="admin" class="hidden">
+    <h2 id="sth">Auslastung</h2>
+    <div class="box stats"><table id="stats"></table></div>
     <h2>Buchungen bearbeiten</h2>
     <div class="box token hidden" id="tokenbox">
       <strong>Adminzugang einrichten (einmalig pro Gerät)</strong>
@@ -117,8 +119,6 @@ td.today{box-shadow:inset 3px 0 0 var(--today)}
     </div>
   </section>
   <div class="scroller"><table id="cal"></table></div>
-  <h2 id="lt">Buchungen</h2>
-  <div class="box list"><table id="list"></table></div>
 </div>
 </div>
 <script>
@@ -171,11 +171,18 @@ function render(){
     h+="</tr>";
   }
   $("cal").innerHTML=h+"</tbody>";
-  $("lt").textContent="Buchungen "+year;
-  const rows=BUCHUNGEN.filter(b=>b[0].startsWith(year)||b[1].startsWith(year));
-  $("list").innerHTML="<thead><tr><th>Von</th><th>Bis</th><th>Tage</th><th>Gäste</th><th>Art</th><th>Bemerkung</th></tr></thead><tbody>"+rows.map(b=>{
-    const n=Math.round((new Date(b[1])-new Date(b[0]))/864e5)+1,c=b[3]==="Extern"?"e":"i";
-    return `<tr><td>${fmt(b[0])}</td><td>${fmt(b[1])}</td><td>${n}</td><td>${esc(b[2])}</td><td><span class="tag ${c}">${b[3]}</span></td><td>${esc(b[4]||"")}</td></tr>`}).join("")+"</tbody>";
+  const rows=[];//(b=>b[0].startsWith(year)||b[1].startsWith(year));
+  renderStats();
+}
+function renderStats(){
+  const per=MONATE.map(()=>({i:0,e:0,n:0}));
+  for(let m=0;m<12;m++){const dim=new Date(year,m+1,0).getDate();per[m].n=dim;
+    for(let d=1;d<=dim;d++){const i=find(ymd(new Date(year,m,d)));if(i!==null)per[m][BUCHUNGEN[i][3]==="Extern"?"e":"i"]++}}
+  const tot=per.reduce((a,p)=>({i:a.i+p.i,e:a.e+p.e,n:a.n+p.n}),{i:0,e:0,n:0});
+  const pct=(x,n)=>(n?Math.round(x/n*1000)/10:0).toString().replace(".",",")+" %";
+  const row=(l,p,c)=>`<tr class="${c||""}"><td>${l}</td><td>${p.i}</td><td>${p.e}</td><td>${p.i+p.e}</td><td>${pct(p.i+p.e,p.n)}</td></tr>`;
+  $("sth").textContent="Auslastung "+year;
+  $("stats").innerHTML="<thead><tr><th>Monat</th><th>Intern</th><th>Extern</th><th>Belegte Tage</th><th>Auslastung</th></tr></thead><tbody>"+per.map((p,m)=>row(MONATE[m],p)).join("")+row("Gesamt "+year+" (von "+tot.n+" Tagen)",tot,"sum")+"</tbody>";
 }
 $("years").addEventListener("click",e=>{const y=e.target.dataset.y;if(y){year=+y;render()}});
 // --- Laden ---
