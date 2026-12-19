@@ -109,7 +109,7 @@ td.today{box-shadow:inset 3px 0 0 var(--today)}
         <li>GitHub öffnen: Settings, Developer settings, Personal access tokens, Fine-grained tokens, „Generate new token“.</li>
         <li>Bei „Repository access“ nur das Repository haus-am-see wählen.</li>
         <li>Unter „Permissions“, „Repository permissions“ bei „Contents“ die Stufe „Read and write“ wählen.</li>
-        <li>Token erzeugen und hier einfügen, dazu ein langes Adminpasswort festlegen (mindestens 5 Wörter oder 24 Zeichen).</li>
+        <li>Token erzeugen und hier einfügen, dazu ein langes Adminpasswort festlegen (mindestens 16 Zeichen, besser mehrere Wörter).</li>
       </ol>
       <label for="token">GitHub-Token</label>
       <input id="token" type="password" autocomplete="off">
@@ -280,7 +280,7 @@ $("tokensave").addEventListener("click",async()=>{
   const m=$("tokenmsg");m.className="msg";m.textContent="";
   const t=$("token").value.trim(),p=$("newpw").value;
   if(!t){m.textContent="Bitte den Token einfügen.";return}
-  if(p.length<24){m.textContent="Das Adminpasswort ist zu kurz (mindestens 24 Zeichen, besser mehrere Wörter).";return}
+  if(p.length<16){m.textContent="Das Adminpasswort ist zu kurz (mindestens 16 Zeichen, besser mehrere Wörter).";return}
   if(p!==$("newpw2").value){m.textContent="Die Passwörter stimmen nicht überein.";return}
   $("tokensave").disabled=true;m.textContent="Richte ein …";
   try{
