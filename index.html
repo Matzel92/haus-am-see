@@ -81,6 +81,7 @@ td.today{box-shadow:inset 3px 0 0 var(--today)}
   <h1>Belegung Haus am See</h1>
   <div class="years" id="years" role="group" aria-label="Jahr"></div>
   <button class="btn" id="editbtn" type="button">Bearbeiten</button>
+  <button class="btn hidden" id="logout" type="button">Abmelden</button>
   <div class="legend">
     <span><i style="background:var(--intern)"></i>Belegt intern</span>
     <span><i style="background:var(--extern)"></i>Belegt extern</span>
@@ -113,7 +114,7 @@ td.today{box-shadow:inset 3px 0 0 var(--today)}
         <button class="btn" id="addrow" type="button">Buchung hinzufügen</button>
         <button class="btn primary" id="save" type="button">Speichern</button>
         <button class="btn" id="cancel" type="button">Verwerfen</button>
-        <button class="btn danger" id="forget" type="button">Admin-Token von diesem Gerät entfernen</button>
+        <button class="btn danger" id="forget" type="button">Abmelden</button>
       </div>
       <div class="msg" id="editmsg" role="alert"></div>
     </div>
@@ -200,7 +201,7 @@ async function unlock(pw,remember){
   if(remember)store.set("belegung-pw",pw);
   $("lock").classList.add("hidden");$("app").classList.remove("hidden");
   const ys=yearsList();year=ys.includes(new Date().getFullYear())?new Date().getFullYear():ys[0];
-  render();return true;
+  syncAdmin();render();return true;
 }
 $("unlock").addEventListener("click",()=>unlock($("pw").value,$("remember").checked));
 $("pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("unlock").click()});
@@ -216,6 +217,7 @@ function editorHtml(){
     <td><button class="btn danger" type="button" data-del="${i}" aria-label="Zeile löschen">Löschen</button></td></tr>`).join("")+"</tbody>";
 }
 function openEditor(){
+  syncAdmin();
   $("admin").classList.remove("hidden");$("editmsg").textContent="";
   if(!store.get("belegung-token")){$("tokenbox").classList.remove("hidden");$("editorbox").classList.add("hidden");$("admin").scrollIntoView({behavior:"smooth",block:"start"});$("token").focus();return}
   $("tokenbox").classList.add("hidden");
@@ -224,13 +226,15 @@ function openEditor(){
   $("admin").scrollIntoView({behavior:"smooth",block:"start"});
 }
 $("editbtn").addEventListener("click",openEditor);
-$("tokensave").addEventListener("click",()=>{const t=$("token").value.trim();if(!t){$("tokenmsg").textContent="Bitte den Token einfügen.";return}store.set("belegung-token",t);$("token").value="";$("tokenmsg").textContent="";openEditor()});
+$("tokensave").addEventListener("click",()=>{const t=$("token").value.trim();if(!t){$("tokenmsg").textContent="Bitte den Token einfügen.";return}store.set("belegung-token",t);syncAdmin();$("token").value="";$("tokenmsg").textContent="";openEditor()});
 $("editor").addEventListener("input",e=>{const el=e.target;if(el.dataset.i!==undefined)draft[+el.dataset.i][+el.dataset.f]=el.value});
 $("editor").addEventListener("change",e=>{const el=e.target;if(el.dataset.i!==undefined)draft[+el.dataset.i][+el.dataset.f]=el.value});
 $("editor").addEventListener("click",e=>{const i=e.target.dataset.del;if(i!==undefined){draft.splice(+i,1);$("editor").innerHTML=editorHtml()}});
 $("addrow").addEventListener("click",()=>{{const t=year+ymd(new Date()).slice(4);draft.push([t,t,"","Intern",""])};$("editor").innerHTML=editorHtml()});
 $("cancel").addEventListener("click",()=>{$("admin").classList.add("hidden")});
-$("forget").addEventListener("click",()=>{store.del("belegung-token");$("admin").classList.add("hidden")});
+function syncAdmin(){$("logout").classList.toggle("hidden",!store.get("belegung-token"))}
+function logout(){store.del("belegung-token");draft=[];$("token").value="";$("admin").classList.add("hidden");$("editorbox").classList.add("hidden");$("editmsg").textContent="";syncAdmin();window.scrollTo({top:0,behavior:"smooth"})}
+$("forget").addEventListener("click",logout);$("logout").addEventListener("click",logout);
 async function save(){
   const msg=$("editmsg");msg.className="msg";msg.textContent="";
   for(const b of draft){
