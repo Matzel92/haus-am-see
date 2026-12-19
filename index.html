@@ -12,6 +12,7 @@
 --sans:"Source Sans 3","Segoe UI",system-ui,sans-serif;--disp:"Fraunces",Georgia,serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14201f;--panel:#1b2b2a;--ink:#e6eeec;--mute:#93a6a3;--line:#2c3f3d;--na:#4a5857;--today:#e6eeec;--danger:#f2b8b5;--ok:#7bd88f;color-scheme:dark}}
 *{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 var(--sans)}
 h1{font:600 26px/1.15 var(--disp);margin:0;text-wrap:balance}
 h2{font:600 18px var(--disp);margin:24px 0 8px}
@@ -34,15 +35,20 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:18px
 .scroller{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
 table{border-collapse:collapse;width:100%}
 #cal{min-width:1180px;table-layout:fixed}
+#cal tbody tr{height:26px}
+#cal td{line-height:1.1}
 th{font:600 13px var(--sans);text-align:center;padding:8px 6px;border-bottom:1px solid var(--line);border-left:1px solid var(--line);background:var(--panel)}
-td{height:24px;padding:0 5px;border:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;font-variant-numeric:tabular-nums}
+td{height:26px;padding:0 5px;border:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;font-variant-numeric:tabular-nums}
 td.n{text-align:center;color:var(--mute);padding:0}
 td.w{padding:0;text-align:center;font-size:10.5px;color:var(--mute)}
 td.w.sw{font-weight:600;color:var(--ink)}
 td.w.f{background:var(--feiertag);color:#fff;border-color:var(--feiertag)}
 td.w.v{background:var(--ferien);color:#1d2a2f;border-color:var(--ferien)}
 td.na{background:var(--na);border-color:var(--na)}
-td.i,td.e{white-space:normal;line-height:1.2;font-size:13.5px;text-align:center;vertical-align:middle;padding:2px 4px;text-overflow:clip;color:#fff;font-weight:600;border-top-color:var(--panel);border-bottom-color:var(--panel);border-left:0;border-right:0}
+td.i,td.e{position:relative;padding:0;color:#fff;font-weight:600;border-top-color:var(--panel);border-bottom-color:var(--panel);border-left:0;border-right:0;overflow:hidden}
+td.i .bk,td.e .bk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 4px;overflow:hidden;line-height:1.12;font-size:13.5px;overflow-wrap:anywhere}
+td.i .bk.s1,td.e .bk.s1{font-size:10px}
+td.i .bk.s2,td.e .bk.s2{font-size:12px}
 td.i{background:var(--intern)}
 td.e{background:var(--extern)}
 td.w.today{background:var(--today);color:var(--bg);border-color:var(--today);font-weight:700;font-size:11px}
@@ -194,7 +200,7 @@ function render(){
       while(d+n<=dim&&find(ymd(new Date(year,m,d+n)))===i)n++;
       const b=BUCHUNGEN[i],c=b[3]==="Extern"?"e":"i";
       const label=b[2]+(b[4]?" ("+b[4]+")":"");
-      h+=`<td class="${c}" rowspan="${n}" title="${esc(label+": "+fmt(b[0])+" bis "+fmt(b[1]))}">${esc(label)}</td>`;
+      h+=`<td class="${c}" rowspan="${n}" title="${esc(label+": "+fmt(b[0])+" bis "+fmt(b[1]))}"><div class="bk${n===1?" s1":n===2?" s2":""}">${esc(label)}</div></td>`;
     }
     h+=`<td class="n${t===year+"-"+t.slice(5,7)+"-"+String(d).padStart(2,"0")&&t.slice(0,4)==year?" today":""}">${d}</td></tr>`;
   }
