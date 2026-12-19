@@ -57,7 +57,7 @@ td.today{box-shadow:inset 3px 0 0 var(--today)}
 #lock input[type=password],#lock input[type=text]{padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);width:100%}
 .msg{min-height:20px;color:var(--danger)}
 .msg.ok{color:var(--ok)}
-.stats{margin-bottom:8px}.stats table{min-width:520px}.stats th,.stats td{height:auto;padding:6px 10px;text-align:right;white-space:nowrap}.stats th:first-child,.stats td:first-child{text-align:left}.stats tr.sum td{font-weight:600}.editor{padding:12px}
+.stats{margin-bottom:8px}.stats table{min-width:520px}.stats th,.stats td{height:auto;padding:6px 10px;text-align:right;white-space:nowrap}.stats th:first-child,.stats td:first-child{text-align:left}.stats tr.sum td{font-weight:600}.pwchange{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.pwchange summary{cursor:pointer;font-weight:600}.editor{padding:12px}
 .editor table{min-width:820px}
 .editor td{padding:4px;height:auto;white-space:normal}
 .editor input,.editor select{width:100%;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
@@ -130,6 +130,17 @@ td.today{box-shadow:inset 3px 0 0 var(--today)}
         <button class="btn danger" id="forget" type="button">Abmelden</button>
       </div>
       <div class="msg" id="editmsg" role="alert"></div>
+      <details class="pwchange">
+        <summary>Seitenpasswort ändern</summary>
+        <div class="token">
+          <label for="sitepw">Neues Seitenpasswort</label>
+          <input id="sitepw" type="password" autocomplete="new-password">
+          <label for="sitepw2">Wiederholen</label>
+          <input id="sitepw2" type="password" autocomplete="new-password">
+          <div class="row"><button class="btn primary" id="sitepwsave" type="button">Passwort ändern</button></div>
+          <div class="msg" id="sitepwmsg" role="alert"></div>
+        </div>
+      </details>
     </div>
   </section>
   <div class="scroller"><table id="cal"></table></div>
@@ -317,6 +328,25 @@ async function save(){
   }catch(e){msg.textContent=e.message||"Speichern fehlgeschlagen."}
   finally{$("save").disabled=false}
 }
+$("sitepwsave").addEventListener("click",async()=>{
+  const m=$("sitepwmsg");m.className="msg";m.textContent="";
+  const n=$("sitepw").value;
+  if(n.length<20){m.textContent="Das Seitenpasswort ist zu kurz (mindestens 20 Zeichen, besser mehrere Wörter).";return}
+  if(n!==$("sitepw2").value){m.textContent="Die Passwörter stimmen nicht überein.";return}
+  const token=store.get("belegung-token");
+  $("sitepwsave").disabled=true;m.textContent="Ändere …";
+  try{
+    const f=await getFile(FILE,token);if(!f||!f.sha)throw new Error("Die aktuellen Daten konnten nicht geladen werden.");
+    const data=await decryptData(f.json,PW);
+    const enc=await encryptData(data,n);
+    const r=await fetch(API+FILE,{method:"PUT",headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({message:"Seitenpasswort geändert",content:btoa(JSON.stringify(enc)),branch:"main",sha:f.sha})});
+    if(!r.ok)throw new Error("Ändern fehlgeschlagen ("+r.status+").");
+    PW=n;if(store.get("belegung-pw"))store.set("belegung-pw",n);
+    $("sitepw").value="";$("sitepw2").value="";
+    m.className="msg ok";m.textContent="Seitenpasswort geändert. Auf anderen Geräten ist beim nächsten Öffnen das neue Passwort nötig.";
+  }catch(e){m.textContent=e.message||"Ändern fehlgeschlagen."}
+  finally{$("sitepwsave").disabled=false}
+});
 $("save").addEventListener("click",save);
 // automatisch öffnen, wenn das Passwort gemerkt ist
 const saved=store.get("belegung-pw");
