@@ -49,6 +49,10 @@ td.i,td.e{position:relative;padding:0;color:#fff;font-weight:600;border-top-colo
 td.i .bk,td.e .bk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 2px;overflow:hidden;line-height:1.1;font-size:13.5px;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:manual}
 td.i .bk span,td.e .bk span{display:block;max-width:100%}
 td.i,td.e{cursor:pointer}
+td.hn{position:relative;padding:0;overflow:hidden}
+td.hn .bk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 2px;overflow:hidden;line-height:1.1;white-space:normal;overflow-wrap:normal;font-weight:600;color:#1f7a93}
+td.hn .bk span{display:block;max-width:100%}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) td.hn .bk{color:#7fd0e6}}
 #tip{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);max-width:92vw;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;font-weight:600;z-index:9;box-shadow:0 4px 16px rgba(0,0,0,.3)}
 td.i{background:var(--intern)}
 td.e{background:var(--extern)}
@@ -177,6 +181,15 @@ const fmt=s=>s.split("-").reverse().join(".");
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 let BUCHUNGEN=[],STAND="",PW="",SHA=null,year=new Date().getFullYear();
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return new Date(y,mo-1,da)}
+const FIX={"01-01":"Neujahr","05-01":"Tag der Arbeit","10-03":"Tag der Einheit","11-01":"Allerheiligen","12-25":"1. Weihnachtstag","12-26":"2. Weihnachtstag"};
+const BEW={"-2":"Karfreitag","0":"Ostersonntag","1":"Ostermontag","39":"Christi Himmelfahrt","49":"Pfingstsonntag","50":"Pfingstmontag","60":"Fronleichnam"};
+function feiertagName(s){
+  if(!FEIERTAGE.includes(s))return "";
+  if(FIX[s.slice(5)])return FIX[s.slice(5)];
+  const y=+s.slice(0,4),diff=Math.round((new Date(y,+s.slice(5,7)-1,+s.slice(8))-easter(y))/864e5);
+  return BEW[diff]||"Feiertag";
+}
 function yearsList(){const ys=new Set([new Date().getFullYear()]);FEIERTAGE.forEach(f=>ys.add(+f.slice(0,4)));BUCHUNGEN.forEach(b=>{ys.add(+b[0].slice(0,4));ys.add(+b[1].slice(0,4))});return [...ys].sort()}
 function find(date){let hit=null;for(let i=0;i<BUCHUNGEN.length;i++){const b=BUCHUNGEN[i];if(b[0]<=date&&b[1]>=date)hit=i}return hit}
 function render(){
@@ -195,7 +208,7 @@ function render(){
       if(FEIERTAGE.includes(s))wc+=" f";else if(FERIEN.some(r=>r[0]<=s&&r[1]>=s))wc+=" v";
       h+=`<td class="${wc}${s===t?" today":""}">${WT[wd]}</td>`;
       const i=find(s);
-      if(i===null){h+=s===t?"<td class=\"cur\"></td>":"<td></td>";continue}
+      if(i===null){const fn=feiertagName(s);h+=fn?`<td class="hn${s===t?" cur":""}" title="${esc(fn)}"><div class="bk" data-fs="11"><span>${esc(fn)}</span></div></td>`:(s===t?"<td class=\"cur\"></td>":"<td></td>");continue}
       const first=d===1||find(ymd(new Date(year,m,d-1)))!==i;
       if(!first)continue;
       let n=1;const dim=new Date(year,m+1,0).getDate();
@@ -215,7 +228,7 @@ function render(){
 }
 function fitNames(){
   document.querySelectorAll("#cal .bk").forEach(el=>{
-    let fs=13.5;el.style.fontSize=fs+"px";
+    let fs=+(el.dataset.fs||13.5);el.style.fontSize=fs+"px";
     const sp=el.firstElementChild;
     while(fs>7&&(sp.offsetHeight>el.clientHeight-2||sp.scrollWidth>el.clientWidth-2)){fs-=0.5;el.style.fontSize=fs+"px"}
   });
