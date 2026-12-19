@@ -173,7 +173,7 @@ function render(){
   $("years").innerHTML=ys.map(y=>`<button class="btn" type="button" aria-pressed="${y===year}" data-y="${y}">${y}</button>`).join("");
   $("stand").textContent=STAND?"Stand "+fmt(STAND):"";
   const t=ymd(new Date());
-  let h="<colgroup><col style=\"width:28px\">"+MONATE.map(()=>"<col style=\"width:22px\"><col>").join("")+"</colgroup><thead><tr><th></th>"+MONATE.map(m=>`<th colspan="2">${m}</th>`).join("")+"</tr></thead><tbody>";
+  let h="<colgroup><col style=\"width:28px\">"+MONATE.map(()=>"<col style=\"width:22px\"><col>").join("")+"<col style=\"width:28px\"></colgroup><thead><tr><th></th>"+MONATE.map(m=>`<th colspan="2">${m}</th>`).join("")+"<th></th></tr></thead><tbody>";
   for(let d=1;d<=31;d++){
     h+=`<tr><td class="n">${d}</td>`;
     for(let m=0;m<12;m++){
@@ -193,7 +193,7 @@ function render(){
       const label=b[2]+(b[4]?" ("+b[4]+")":"");
       h+=`<td class="${c}" rowspan="${n}" title="${esc(label+": "+fmt(b[0])+" bis "+fmt(b[1]))}">${esc(label)}</td>`;
     }
-    h+="</tr>";
+    h+=`<td class="n">${d}</td></tr>`;
   }
   $("cal").innerHTML=h+"</tbody>";
   const rows=[];//(b=>b[0].startsWith(year)||b[1].startsWith(year));
