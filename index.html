@@ -45,7 +45,10 @@ td.na{background:var(--na);border-color:var(--na)}
 td.i,td.e{white-space:normal;line-height:1.2;font-size:13.5px;text-align:center;vertical-align:middle;padding:2px 4px;text-overflow:clip;color:#fff;font-weight:600;border-top-color:var(--panel);border-bottom-color:var(--panel);border-left:0;border-right:0}
 td.i{background:var(--intern)}
 td.e{background:var(--extern)}
-td.today{box-shadow:inset 3px 0 0 var(--today)}
+td.w.today{background:var(--today);color:var(--bg);border-color:var(--today);font-weight:700;font-size:11px}
+td.n.today{background:var(--today);color:var(--bg);font-weight:700}
+th.tm{box-shadow:inset 0 -3px 0 var(--today)}
+td.cur{box-shadow:inset 0 0 0 2px var(--today)}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
 .list table{min-width:560px}
 .list td{height:auto;padding:8px 10px;white-space:normal}
@@ -173,9 +176,9 @@ function render(){
   $("years").innerHTML=ys.map(y=>`<button class="btn" type="button" aria-pressed="${y===year}" data-y="${y}">${y}</button>`).join("");
   $("stand").textContent=STAND?"Stand "+fmt(STAND):"";
   const t=ymd(new Date());
-  let h="<colgroup><col style=\"width:28px\">"+MONATE.map(()=>"<col style=\"width:22px\"><col>").join("")+"<col style=\"width:28px\"></colgroup><thead><tr><th></th>"+MONATE.map(m=>`<th colspan="2">${m}</th>`).join("")+"<th></th></tr></thead><tbody>";
+  let h="<colgroup><col style=\"width:28px\">"+MONATE.map(()=>"<col style=\"width:22px\"><col>").join("")+"<col style=\"width:28px\"></colgroup><thead><tr><th></th>"+MONATE.map((m,mi)=>`<th colspan="2"${t.slice(0,7)===year+"-"+String(mi+1).padStart(2,"0")?" class=\"tm\"":""}>${m}</th>`).join("")+"<th></th></tr></thead><tbody>";
   for(let d=1;d<=31;d++){
-    h+=`<tr><td class="n">${d}</td>`;
+    h+=`<tr><td class="n${t===year+"-"+t.slice(5,7)+"-"+String(d).padStart(2,"0")&&t.slice(0,4)==year?" today":""}">${d}</td>`;
     for(let m=0;m<12;m++){
       const dt=new Date(year,m,d);
       if(dt.getMonth()!==m){h+='<td class="na"></td><td class="na"></td>';continue}
@@ -184,7 +187,7 @@ function render(){
       if(FEIERTAGE.includes(s))wc+=" f";else if(FERIEN.some(r=>r[0]<=s&&r[1]>=s))wc+=" v";
       h+=`<td class="${wc}${s===t?" today":""}">${WT[wd]}</td>`;
       const i=find(s);
-      if(i===null){h+="<td></td>";continue}
+      if(i===null){h+=s===t?"<td class=\"cur\"></td>":"<td></td>";continue}
       const first=d===1||find(ymd(new Date(year,m,d-1)))!==i;
       if(!first)continue;
       let n=1;const dim=new Date(year,m+1,0).getDate();
@@ -193,7 +196,7 @@ function render(){
       const label=b[2]+(b[4]?" ("+b[4]+")":"");
       h+=`<td class="${c}" rowspan="${n}" title="${esc(label+": "+fmt(b[0])+" bis "+fmt(b[1]))}">${esc(label)}</td>`;
     }
-    h+=`<td class="n">${d}</td></tr>`;
+    h+=`<td class="n${t===year+"-"+t.slice(5,7)+"-"+String(d).padStart(2,"0")&&t.slice(0,4)==year?" today":""}">${d}</td></tr>`;
   }
   $("cal").innerHTML=h+"</tbody>";
   const rows=[];//(b=>b[0].startsWith(year)||b[1].startsWith(year));
