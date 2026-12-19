@@ -185,7 +185,7 @@ const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 let BUCHUNGEN=[],STAND="",PW="",SHA=null,year=new Date().getFullYear();
 function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return new Date(y,mo-1,da)}
-const FIX={"01-01":"Neujahr","05-01":"Tag der Arbeit","10-03":"Tag der Einheit","11-01":"Allerheiligen","12-25":"1. Weihnachtstag","12-26":"2. Weihnachtstag"};
+const FIX={"01-01":"Neujahr","05-01":"Tag der Arbeit","10-03":"Tag der deutschen Einheit","11-01":"Allerheiligen","12-25":"1. Weihnachtstag","12-26":"2. Weihnachtstag"};
 const BEW={"-2":"Karfreitag","0":"Ostersonntag","1":"Ostermontag","39":"Christi Himmelfahrt","49":"Pfingstsonntag","50":"Pfingstmontag","60":"Fronleichnam"};
 function feiertagName(s){
   if(!FEIERTAGE.includes(s))return "";
