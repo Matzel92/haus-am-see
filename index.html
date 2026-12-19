@@ -46,9 +46,9 @@ td.w.f{background:var(--feiertag);color:#fff;border-color:var(--feiertag)}
 td.w.v{background:var(--ferien);color:#1d2a2f;border-color:var(--ferien)}
 td.na{background:var(--na);border-color:var(--na)}
 td.i,td.e{position:relative;padding:0;color:#fff;font-weight:600;border-top-color:var(--panel);border-bottom-color:var(--panel);border-left:0;border-right:0;overflow:hidden}
-td.i .bk,td.e .bk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 4px;overflow:hidden;line-height:1.12;font-size:13.5px;overflow-wrap:anywhere}
-td.i .bk.s1,td.e .bk.s1{font-size:10px}
-td.i .bk.s2,td.e .bk.s2{font-size:12px}
+td.i .bk,td.e .bk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 2px;overflow:hidden;line-height:1.1;font-size:13.5px;overflow-wrap:break-word;hyphens:auto}
+td.i,td.e{cursor:pointer}
+#tip{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);max-width:92vw;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;font-weight:600;z-index:9;box-shadow:0 4px 16px rgba(0,0,0,.3)}
 td.i{background:var(--intern)}
 td.e{background:var(--extern)}
 td.w.today{background:var(--today);color:var(--bg);border-color:var(--today);font-weight:700;font-size:11px}
@@ -155,6 +155,7 @@ td.cur{box-shadow:inset 0 0 0 2px var(--today)}
   <div class="scroller"><table id="cal"></table></div>
 </div>
 </div>
+<div id="tip" class="hidden" role="status"></div>
 <script>
 // Feiertage NRW (Einzeltage) und Ferien NRW (Von, Bis) laut Originaldokument
 const FEIERTAGE = ["2026-01-01", "2026-04-03", "2026-04-05", "2026-04-06", "2026-05-01", "2026-05-14", "2026-05-24", "2026-05-25", "2026-06-04", "2026-10-03", "2026-11-01", "2026-12-25", "2026-12-26", "2027-01-01", "2027-03-26", "2027-03-28", "2027-03-29", "2027-05-01", "2027-05-06", "2027-05-16", "2027-05-17", "2027-05-27", "2027-10-03", "2027-11-01", "2027-12-25", "2027-12-26", "2028-01-01", "2028-04-14", "2028-04-16", "2028-04-17", "2028-05-01", "2028-05-25", "2028-06-04", "2028-06-05", "2028-06-15", "2028-10-03", "2028-11-01", "2028-12-25", "2028-12-26"];
@@ -200,16 +201,30 @@ function render(){
       while(d+n<=dim&&find(ymd(new Date(year,m,d+n)))===i)n++;
       const b=BUCHUNGEN[i],c=b[3]==="Extern"?"e":"i";
       const label=b[2]+(b[4]?" ("+b[4]+")":"");
-      h+=`<td class="${c}" rowspan="${n}" title="${esc(label+": "+fmt(b[0])+" bis "+fmt(b[1]))}"><div class="bk${n===1?" s1":n===2?" s2":""}">${esc(label)}</div></td>`;
+      h+=`<td class="${c}" rowspan="${n}" title="${esc(label+": "+fmt(b[0])+" bis "+fmt(b[1]))}" data-tip="${esc(label+" · "+fmt(b[0])+" bis "+fmt(b[1]))}"><div class="bk">${esc(label)}</div></td>`;
     }
     h+=`<td class="n${t===year+"-"+t.slice(5,7)+"-"+String(d).padStart(2,"0")&&t.slice(0,4)==year?" today":""}">${d}</td></tr>`;
   }
   $("cal").innerHTML=h+"</tbody>";
   const rows=[];//(b=>b[0].startsWith(year)||b[1].startsWith(year));
   $("yr").textContent=year;
+  fitSoon();
   renderStats();
   if(!$("editorbox").classList.contains("hidden")){$("editor").innerHTML=editorHtml();$("eh").textContent="Buchungen "+year}
 }
+function fitNames(){
+  document.querySelectorAll("#cal .bk").forEach(el=>{
+    let fs=13.5;el.style.fontSize=fs+"px";
+    while(fs>7&&(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1)){fs-=0.5;el.style.fontSize=fs+"px"}
+  });
+}
+let fitT;function fitSoon(){cancelAnimationFrame(fitT);fitT=requestAnimationFrame(fitNames)}
+window.addEventListener("resize",()=>{clearTimeout(window.__rt);window.__rt=setTimeout(fitSoon,150)});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitSoon);
+let tipT;
+$("cal").addEventListener("click",e=>{const td=e.target.closest("td[data-tip]");const tip=$("tip");clearTimeout(tipT);
+  if(!td){tip.classList.add("hidden");return}
+  tip.textContent=td.dataset.tip;tip.classList.remove("hidden");tipT=setTimeout(()=>tip.classList.add("hidden"),5000)});
 function renderStats(){
   const per=MONATE.map(()=>({i:0,e:0,n:0}));
   for(let m=0;m<12;m++){const dim=new Date(year,m+1,0).getDate();per[m].n=dim;
