@@ -146,7 +146,7 @@ function find(date){let hit=null;for(let i=0;i<BUCHUNGEN.length;i++){const b=BUC
 function render(){
   const ys=yearsList();if(!ys.includes(year))year=ys[0];
   $("years").innerHTML=ys.map(y=>`<button class="btn" type="button" aria-pressed="${y===year}" data-y="${y}">${y}</button>`).join("");
-  $("stand").textContent=(STAND?"Stand "+fmt(STAND)+". ":"")+"Beide Tage (Von und Bis) zählen als belegt.";
+  $("stand").textContent=STAND?"Stand "+fmt(STAND):"";
   const t=ymd(new Date());
   let h="<colgroup><col style=\"width:28px\">"+MONATE.map(()=>"<col style=\"width:22px\"><col>").join("")+"</colgroup><thead><tr><th></th>"+MONATE.map(m=>`<th colspan="2">${m}</th>`).join("")+"</tr></thead><tbody>";
   for(let d=1;d<=31;d++){
