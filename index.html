@@ -177,7 +177,8 @@ const $=id=>document.getElementById(id);
 const MONATE=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 const WT=["So","Mo","Di","Mi","Do","Fr","Sa"];
 const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-// Enden Ferien an einem Samstag, wird der Sonntag mit angezeigt
+// Beginnen Ferien an einem Montag, wird ab dem Samstag davor angezeigt; enden sie an einem Samstag, wird der Sonntag mit angezeigt
+FERIEN.forEach(r=>{const a=new Date(r[0]+"T12:00:00");if(a.getDay()===1){a.setDate(a.getDate()-2);r[0]=ymd(a)}});
 FERIEN.forEach(r=>{const d=new Date(r[1]+"T12:00:00");if(d.getDay()===6){d.setDate(d.getDate()+1);r[1]=ymd(d)}});
 const fmt=s=>s.split("-").reverse().join(".");
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
