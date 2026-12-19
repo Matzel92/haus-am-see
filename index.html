@@ -93,7 +93,7 @@ td.today{box-shadow:inset 3px 0 0 var(--today)}
   <section id="admin" class="hidden">
     <h2 id="sth">Auslastung</h2>
     <div class="box stats"><table id="stats"></table></div>
-    <h2>Buchungen bearbeiten</h2>
+    <h2 id="eh">Buchungen bearbeiten</h2>
     <div class="box token hidden" id="tokenbox">
       <strong>Adminzugang einrichten (einmalig pro Gerät)</strong>
       <ol>
@@ -173,6 +173,7 @@ function render(){
   $("cal").innerHTML=h+"</tbody>";
   const rows=[];//(b=>b[0].startsWith(year)||b[1].startsWith(year));
   renderStats();
+  if(!$("editorbox").classList.contains("hidden")){$("editor").innerHTML=editorHtml();$("eh").textContent="Buchungen "+year}
 }
 function renderStats(){
   const per=MONATE.map(()=>({i:0,e:0,n:0}));
@@ -206,7 +207,7 @@ $("pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("unlock").click()});
 // --- Bearbeiten ---
 let draft=[];
 function editorHtml(){
-  return "<thead><tr><th>Von</th><th>Bis</th><th>Gäste</th><th>Art</th><th>Bemerkung</th><th></th></tr></thead><tbody>"+draft.map((b,i)=>`<tr>
+  return "<thead><tr><th>Von</th><th>Bis</th><th>Gäste</th><th>Art</th><th>Bemerkung</th><th></th></tr></thead><tbody>"+draft.map((b,i)=>[b,i]).filter(([b])=>b[0]<=year+"-12-31"&&b[1]>=year+"-01-01").map(([b,i])=>`<tr>
     <td><input type="date" data-i="${i}" data-f="0" value="${esc(b[0])}" aria-label="Von"></td>
     <td><input type="date" data-i="${i}" data-f="1" value="${esc(b[1])}" aria-label="Bis"></td>
     <td><input type="text" data-i="${i}" data-f="2" value="${esc(b[2])}" aria-label="Gäste"></td>
@@ -219,7 +220,7 @@ function openEditor(){
   if(!store.get("belegung-token")){$("tokenbox").classList.remove("hidden");$("editorbox").classList.add("hidden");$("admin").scrollIntoView({behavior:"smooth",block:"start"});$("token").focus();return}
   $("tokenbox").classList.add("hidden");
   draft=BUCHUNGEN.map(b=>b.slice()).sort((a,b)=>a[0]<b[0]?-1:1);
-  $("editor").innerHTML=editorHtml();$("editorbox").classList.remove("hidden");
+  $("editor").innerHTML=editorHtml();$("eh").textContent="Buchungen "+year;$("editorbox").classList.remove("hidden");
   $("admin").scrollIntoView({behavior:"smooth",block:"start"});
 }
 $("editbtn").addEventListener("click",openEditor);
@@ -227,7 +228,7 @@ $("tokensave").addEventListener("click",()=>{const t=$("token").value.trim();if(
 $("editor").addEventListener("input",e=>{const el=e.target;if(el.dataset.i!==undefined)draft[+el.dataset.i][+el.dataset.f]=el.value});
 $("editor").addEventListener("change",e=>{const el=e.target;if(el.dataset.i!==undefined)draft[+el.dataset.i][+el.dataset.f]=el.value});
 $("editor").addEventListener("click",e=>{const i=e.target.dataset.del;if(i!==undefined){draft.splice(+i,1);$("editor").innerHTML=editorHtml()}});
-$("addrow").addEventListener("click",()=>{draft.push([ymd(new Date()),ymd(new Date()),"","Intern",""]);$("editor").innerHTML=editorHtml()});
+$("addrow").addEventListener("click",()=>{{const t=year+ymd(new Date()).slice(4);draft.push([t,t,"","Intern",""])};$("editor").innerHTML=editorHtml()});
 $("cancel").addEventListener("click",()=>{$("admin").classList.add("hidden")});
 $("forget").addEventListener("click",()=>{store.del("belegung-token");$("admin").classList.add("hidden")});
 async function save(){
