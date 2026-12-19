@@ -331,7 +331,7 @@ async function save(){
 $("sitepwsave").addEventListener("click",async()=>{
   const m=$("sitepwmsg");m.className="msg";m.textContent="";
   const n=$("sitepw").value;
-  if(n.length<12){m.textContent="Das Seitenpasswort ist zu kurz (mindestens 12 Zeichen).";return}
+  if(n.length<10){m.textContent="Das Seitenpasswort ist zu kurz (mindestens 10 Zeichen).";return}
   if(n!==$("sitepw2").value){m.textContent="Die Passwörter stimmen nicht überein.";return}
   const token=store.get("belegung-token");
   $("sitepwsave").disabled=true;m.textContent="Ändere …";
