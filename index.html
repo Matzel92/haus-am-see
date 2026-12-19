@@ -95,17 +95,30 @@ td.today{box-shadow:inset 3px 0 0 var(--today)}
     <h2 id="sth">Auslastung</h2>
     <div class="box stats"><table id="stats"></table></div>
     <h2 id="eh">Buchungen bearbeiten</h2>
+    <div class="box token hidden" id="loginbox">
+      <strong>Admin-Anmeldung</strong>
+      <label for="adminpw">Adminpasswort</label>
+      <input id="adminpw" type="password" autocomplete="current-password">
+      <div class="row"><button class="btn primary" id="adminlogin" type="button">Anmelden</button>
+      <button class="btn" id="tosetup" type="button">Admin-Zugang neu einrichten</button></div>
+      <div class="msg" id="loginmsg" role="alert"></div>
+    </div>
     <div class="box token hidden" id="tokenbox">
-      <strong>Adminzugang einrichten (einmalig pro Gerät)</strong>
+      <strong>Admin-Zugang einrichten</strong>
       <ol>
         <li>GitHub öffnen: Settings, Developer settings, Personal access tokens, Fine-grained tokens, „Generate new token“.</li>
         <li>Bei „Repository access“ nur das Repository haus-am-see wählen.</li>
         <li>Unter „Permissions“, „Repository permissions“ bei „Contents“ die Stufe „Read and write“ wählen.</li>
-        <li>Token erzeugen und hier einfügen. Er wird nur in diesem Browser gespeichert.</li>
+        <li>Token erzeugen und hier einfügen, dazu ein langes Adminpasswort festlegen (mindestens 5 Wörter oder 24 Zeichen).</li>
       </ol>
       <label for="token">GitHub-Token</label>
       <input id="token" type="password" autocomplete="off">
-      <div class="row"><button class="btn primary" id="tokensave" type="button">Speichern</button></div>
+      <label for="newpw">Neues Adminpasswort</label>
+      <input id="newpw" type="password" autocomplete="new-password">
+      <label for="newpw2">Adminpasswort wiederholen</label>
+      <input id="newpw2" type="password" autocomplete="new-password">
+      <div class="row"><button class="btn primary" id="tokensave" type="button">Einrichten</button>
+      <button class="btn" id="tologin" type="button">Zurück zur Anmeldung</button></div>
       <div class="msg" id="tokenmsg" role="alert"></div>
     </div>
     <div class="box editor hidden" id="editorbox">
@@ -219,14 +232,57 @@ function editorHtml(){
 function openEditor(){
   syncAdmin();
   $("admin").classList.remove("hidden");$("editmsg").textContent="";
-  if(!store.get("belegung-token")){$("tokenbox").classList.remove("hidden");$("editorbox").classList.add("hidden");$("admin").scrollIntoView({behavior:"smooth",block:"start"});$("token").focus();return}
-  $("tokenbox").classList.add("hidden");
+  if(!store.get("belegung-token")){$("editorbox").classList.add("hidden");showAuth();return}
+  $("tokenbox").classList.add("hidden");$("loginbox").classList.add("hidden");
   draft=BUCHUNGEN.map(b=>b.slice()).sort((a,b)=>a[0]<b[0]?-1:1);
   $("editor").innerHTML=editorHtml();$("eh").textContent="Buchungen "+year;$("editorbox").classList.remove("hidden");
   $("admin").scrollIntoView({behavior:"smooth",block:"start"});
 }
 $("editbtn").addEventListener("click",openEditor);
-$("tokensave").addEventListener("click",()=>{const t=$("token").value.trim();if(!t){$("tokenmsg").textContent="Bitte den Token einfügen.";return}store.set("belegung-token",t);syncAdmin();$("token").value="";$("tokenmsg").textContent="";openEditor()});
+const ADMINFILE="admin.enc.json",API="https://api.github.com/repos/"+REPO+"/contents/";
+async function getFile(name,token){
+  try{const h={Accept:"application/vnd.github+json"};if(token)h.Authorization="Bearer "+token;
+    const r=await fetch(API+name+"?ref=main",{headers:h,cache:"no-store"});
+    if(r.ok){const j=await r.json();return {sha:j.sha,json:JSON.parse(new TextDecoder().decode(unb64(j.content.replace(/\s/g,""))))}}
+    if(r.status===404)return null;
+    if(r.status===401||r.status===403)throw new Error("auth")}catch(e){if(e.message==="auth")throw e}
+  try{const r=await fetch(name+"?t="+Date.now(),{cache:"no-store"});if(r.ok)return {sha:null,json:await r.json()}}catch(e){}
+  return null;
+}
+async function showAuth(){
+  $("admin").scrollIntoView({behavior:"smooth",block:"start"});
+  $("loginmsg").textContent="";$("tokenmsg").textContent="";
+  const f=await getFile(ADMINFILE);
+  if(f){$("loginbox").classList.remove("hidden");$("tokenbox").classList.add("hidden");$("adminpw").focus()}
+  else{$("tokenbox").classList.remove("hidden");$("loginbox").classList.add("hidden");$("tologin").classList.add("hidden");$("token").focus()}
+}
+$("tosetup").addEventListener("click",()=>{$("loginbox").classList.add("hidden");$("tokenbox").classList.remove("hidden");$("tologin").classList.remove("hidden");$("token").focus()});
+$("tologin").addEventListener("click",()=>{$("tokenbox").classList.add("hidden");$("loginbox").classList.remove("hidden");$("adminpw").focus()});
+$("adminlogin").addEventListener("click",async()=>{
+  const m=$("loginmsg");m.textContent="";
+  const f=await getFile(ADMINFILE);if(!f){m.textContent="Kein Admin-Zugang eingerichtet.";return}
+  let t;try{t=(await decryptData(f.json,$("adminpw").value)).token}catch(e){m.textContent="Adminpasswort falsch.";return}
+  store.set("belegung-token",t);$("adminpw").value="";syncAdmin();openEditor();
+});
+$("adminpw").addEventListener("keydown",e=>{if(e.key==="Enter")$("adminlogin").click()});
+$("tokensave").addEventListener("click",async()=>{
+  const m=$("tokenmsg");m.className="msg";m.textContent="";
+  const t=$("token").value.trim(),p=$("newpw").value;
+  if(!t){m.textContent="Bitte den Token einfügen.";return}
+  if(p.length<24){m.textContent="Das Adminpasswort ist zu kurz (mindestens 24 Zeichen, besser mehrere Wörter).";return}
+  if(p!==$("newpw2").value){m.textContent="Die Passwörter stimmen nicht überein.";return}
+  $("tokensave").disabled=true;m.textContent="Richte ein …";
+  try{
+    let ex;try{ex=await getFile(ADMINFILE,t)}catch(e){throw new Error("Der Token wird nicht akzeptiert.")}
+    const enc=await encryptData({token:t},p);
+    const body={message:"Admin-Zugang aktualisiert",content:btoa(JSON.stringify(enc)),branch:"main"};
+    if(ex&&ex.sha)body.sha=ex.sha;
+    const r=await fetch(API+ADMINFILE,{method:"PUT",headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(!r.ok)throw new Error(r.status===401||r.status===403||r.status===404?"Keine Schreibrechte. Hat der Token für haus-am-see „Contents: Read and write“?":"Einrichten fehlgeschlagen ("+r.status+").");
+    store.set("belegung-token",t);$("token").value="";$("newpw").value="";$("newpw2").value="";syncAdmin();openEditor();
+  }catch(e){m.textContent=e.message}
+  finally{$("tokensave").disabled=false}
+});
 $("editor").addEventListener("input",e=>{const el=e.target;if(el.dataset.i!==undefined)draft[+el.dataset.i][+el.dataset.f]=el.value});
 $("editor").addEventListener("change",e=>{const el=e.target;if(el.dataset.i!==undefined)draft[+el.dataset.i][+el.dataset.f]=el.value});
 $("editor").addEventListener("click",e=>{const i=e.target.dataset.del;if(i!==undefined){draft.splice(+i,1);$("editor").innerHTML=editorHtml()}});
