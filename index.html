@@ -81,7 +81,7 @@ td.cur{box-shadow:inset 0 0 0 2px var(--today)}
 </main>
 <div id="app" class="hidden">
 <header>
-  <h1>Belegung Haus am See</h1>
+  <h1>Belegung Haus am See <span id="yr"></span></h1>
   <div class="years" id="years" role="group" aria-label="Jahr"></div>
   <button class="btn" id="editbtn" type="button">Bearbeiten</button>
   <button class="btn hidden" id="logout" type="button">Abmelden</button>
@@ -200,6 +200,7 @@ function render(){
   }
   $("cal").innerHTML=h+"</tbody>";
   const rows=[];//(b=>b[0].startsWith(year)||b[1].startsWith(year));
+  $("yr").textContent=year;
   renderStats();
   if(!$("editorbox").classList.contains("hidden")){$("editor").innerHTML=editorHtml();$("eh").textContent="Buchungen "+year}
 }
