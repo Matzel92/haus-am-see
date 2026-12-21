@@ -52,6 +52,8 @@ td.i,td.e{cursor:pointer}
 td.hn{position:relative;padding:0;overflow:hidden}
 td.hn .bk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 2px;overflow:hidden;line-height:1.1;white-space:normal;overflow-wrap:normal;font-weight:600;color:#1f7a93}
 td.hn .bk span{display:block;max-width:100%}
+td.i .bk .rm,td.e .bk .rm{font-weight:400;font-size:.8em;line-height:1.1;margin-top:1px}
+td.i .bk .rm.off,td.e .bk .rm.off{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) td.hn .bk{color:#7fd0e6}}
 #tip{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);max-width:92vw;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;font-weight:600;z-index:9;box-shadow:0 4px 16px rgba(0,0,0,.3)}
 td.i{background:var(--intern)}
@@ -245,7 +247,7 @@ function render(){
       while(d+n<=dim&&find(ymd(new Date(year,m,d+n)))===i)n++;
       const b=src()[i],c=b[3]==="Extern"?"e":"i";
       const label=b[2]+(b[4]?" ("+b[4]+")":"");
-      h+=`<td class="${c}" rowspan="${n}" title="${esc(label+": "+fmt(b[0])+" bis "+fmt(b[1]))}" data-bi="${i}" data-tip="${esc(label+" · "+fmt(b[0])+" bis "+fmt(b[1]))}"><div class="bk"><span>${esc(label)}</span></div></td>`;
+      h+=`<td class="${c}" rowspan="${n}" title="${esc(label+": "+fmt(b[0])+" bis "+fmt(b[1]))}" data-bi="${i}" data-tip="${esc(label+" · "+fmt(b[0])+" bis "+fmt(b[1]))}"><div class="bk"><span><span class="nm">${esc(b[2])}</span>${b[4]?`<span class="rm">${esc(b[4])}</span>`:""}</span></div></td>`;
     }
     h+=`<td class="n${t===year+"-"+t.slice(5,7)+"-"+String(d).padStart(2,"0")&&t.slice(0,4)==year?" today":""}">${d}</td></tr>`;
   }
@@ -259,9 +261,14 @@ function render(){
 }
 function fitNames(){
   document.querySelectorAll("#cal .bk").forEach(el=>{
-    let fs=+(el.dataset.fs||13.5);el.style.fontSize=fs+"px";
-    const sp=el.firstElementChild;
-    while(fs>7&&(sp.offsetHeight>el.clientHeight-2||sp.scrollWidth>el.clientWidth-2)){fs-=0.5;el.style.fontSize=fs+"px"}
+    const sp=el.firstElementChild,rm=el.querySelector(".rm"),start=+(el.dataset.fs||13.5);
+    const over=()=>sp.offsetHeight>el.clientHeight-2||sp.scrollWidth>el.clientWidth-2;
+    const run=min=>{let fs=start;el.style.fontSize=fs+"px";while(fs>min&&over()){fs-=0.5;el.style.fontSize=fs+"px"}return fs};
+    if(rm){
+      rm.classList.remove("off");
+      const fs=run(10);
+      if(over()){rm.classList.add("off");run(7)}
+    }else run(7);
   });
 }
 let fitT;function fitSoon(){cancelAnimationFrame(fitT);fitT=requestAnimationFrame(fitNames)}
