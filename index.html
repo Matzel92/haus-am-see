@@ -302,7 +302,12 @@ $("popperiod").addEventListener("click",()=>{
 });
 $("popsave").addEventListener("click",async()=>{if(applyPop()){await save();const t=$("tip");t.textContent=$("editmsg").textContent||"Gespeichert.";t.classList.remove("hidden");clearTimeout(tipT);tipT=setTimeout(()=>t.classList.add("hidden"),6000)}});
 $("popcancel").addEventListener("click",()=>closePop(true));
-$("popdel").addEventListener("click",()=>{if(pop){draft.splice(pop.i,1);pop=null;$("pop").classList.add("hidden");render()}});
+$("popdel").addEventListener("click",async()=>{
+  if(!pop)return;const b=draft[pop.i];
+  if(!confirm("Buchung „"+b[2]+"“ ("+fmt(b[0])+" bis "+fmt(b[1])+") wirklich löschen?"))return;
+  draft.splice(pop.i,1);pop=null;$("pop").classList.add("hidden");render();
+  await save();const t=$("tip");t.textContent=$("editmsg").textContent||"Gelöscht.";t.classList.remove("hidden");clearTimeout(tipT);tipT=setTimeout(()=>t.classList.add("hidden"),6000);
+});
 $("pop").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();$("popsave").click()}});
 let pick=null;
 function clearSel(){document.querySelectorAll("#cal .sel").forEach(x=>x.classList.remove("sel"))}
