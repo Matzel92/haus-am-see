@@ -71,7 +71,7 @@ td.cur{box-shadow:inset 0 0 0 2px var(--today)}
 #lock input[type=password],#lock input[type=text]{padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);width:100%}
 .msg{min-height:20px;color:var(--danger)}
 .msg.ok{color:var(--ok)}
-.stats{margin-bottom:8px}.stats table{min-width:520px}.stats th,.stats td{height:auto;padding:6px 10px;text-align:right;white-space:nowrap}.stats th:first-child,.stats td:first-child{text-align:left}.stats tr.sum td{font-weight:600}.pwchange{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.pwchange summary{cursor:pointer;font-weight:600}.editor{padding:12px}
+.stats{margin-bottom:8px}.stats table{min-width:520px}.stats th,.stats td{height:auto;padding:6px 10px;text-align:right;white-space:nowrap}.stats th:first-child,.stats td:first-child{text-align:left}.stats tr.sum td{font-weight:600}.pwchange{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.pwchange summary{cursor:pointer;font-weight:600}.editor{padding:12px;max-height:55vh;overflow:auto}.hint{margin:0 0 8px;color:var(--mute)}#cal.pick td[data-date]{cursor:crosshair}#cal td.sel{background:#cfe6f7!important;color:#1d2a2f!important;box-shadow:inset 0 0 0 2px var(--intern)}
 .editor table{min-width:820px}
 .editor td{padding:4px;height:auto;white-space:normal}
 .editor input,.editor select{width:100%;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
@@ -143,6 +143,7 @@ td.cur{box-shadow:inset 0 0 0 2px var(--today)}
       <div class="msg" id="tokenmsg" role="alert"></div>
     </div>
     <div class="box editor hidden" id="editorbox">
+      <p class="hint">Tipp: Im Kalender den ersten und dann den letzten Tag anklicken, um eine neue Buchung anzulegen.</p>
       <table id="editor"></table>
       <div class="row">
         <button class="btn" id="addrow" type="button">Buchung hinzufügen</button>
@@ -218,9 +219,9 @@ function render(){
       const s=ymd(dt),wd=dt.getDay();
       let wc="w"+(wd===0||wd===6?" sw":"");
       if(FEIERTAGE.includes(s))wc+=" f";else if(FERIEN.some(r=>r[0]<=s&&r[1]>=s))wc+=" v";
-      h+=`<td class="${wc}${s===t?" today":""}">${WT[wd]}</td>`;
+      h+=`<td class="${wc}${s===t?" today":""}" data-date="${s}">${WT[wd]}</td>`;
       const i=find(s);
-      if(i===null){const fn=feiertagName(s);h+=fn?`<td class="hn${s===t?" cur":""}" title="${esc(fn)}"><div class="bk" data-fs="11"><span>${esc(fn)}</span></div></td>`:(s===t?"<td class=\"cur\"></td>":"<td></td>");continue}
+      if(i===null){const fn=feiertagName(s);h+=fn?`<td class="hn${s===t?" cur":""}" data-date="${s}" title="${esc(fn)}"><div class="bk" data-fs="11"><span>${esc(fn)}</span></div></td>`:(s===t?`<td class="cur" data-date="${s}"></td>`:`<td data-date="${s}"></td>`);continue}
       const first=d===1||find(ymd(new Date(year,m,d-1)))!==i;
       if(!first)continue;
       let n=1;const dim=new Date(year,m+1,0).getDate();
@@ -234,6 +235,7 @@ function render(){
   $("cal").innerHTML=h+"</tbody>";
   const rows=[];//(b=>b[0].startsWith(year)||b[1].startsWith(year));
   $("yr").textContent=year;
+  if(typeof pick!=="undefined"&&pick)markSel(pick);
   fitSoon();
   renderStats();
   if(!$("editorbox").classList.contains("hidden")){$("editor").innerHTML=editorHtml();$("eh").textContent="Buchungen "+year}
@@ -249,9 +251,30 @@ let fitT;function fitSoon(){cancelAnimationFrame(fitT);fitT=requestAnimationFram
 window.addEventListener("resize",()=>{clearTimeout(window.__rt);window.__rt=setTimeout(fitSoon,150)});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitSoon);
 let tipT;
-$("cal").addEventListener("click",e=>{const td=e.target.closest("td[data-tip]");const tip=$("tip");clearTimeout(tipT);
+let pick=null;
+function clearSel(){document.querySelectorAll("#cal .sel").forEach(x=>x.classList.remove("sel"))}
+function markSel(d){document.querySelectorAll('#cal [data-date="'+d+'"]').forEach(x=>x.classList.add("sel"))}
+function editing(){return !$("editorbox").classList.contains("hidden")}
+function syncPick(){$("cal").classList.toggle("pick",editing());if(!editing()){pick=null;clearSel()}}
+$("cal").addEventListener("click",e=>{
+  const dc=e.target.closest("td[data-date]");
+  if(dc&&editing()){
+    const d=dc.dataset.date,m=$("editmsg");m.className="msg";
+    if(!pick){pick=d;markSel(d);m.className="msg ok";m.textContent="Beginn: "+fmt(d)+". Jetzt den letzten Tag anklicken (derselbe Tag nochmal = eintägig, Esc = abbrechen).";return}
+    let a=pick,b=d;if(b<a)[a,b]=[b,a];
+    pick=null;clearSel();
+    const clash=draft.filter(x=>x[0]<=b&&x[1]>=a).map(x=>x[2]||"ohne Namen");
+    draft.push([a,b,"","Intern",""]);
+    $("editor").innerHTML=editorHtml();
+    const inp=document.querySelector('#editor input[data-i="'+(draft.length-1)+'"][data-f="2"]');
+    $("editorbox").scrollIntoView({behavior:"smooth",block:"start"});if(inp)inp.focus({preventScroll:true});
+    m.className="msg ok";m.textContent="Neue Buchung "+fmt(a)+" bis "+fmt(b)+" angelegt. Bitte Gäste eintragen, Art prüfen und speichern."+(clash.length?" Achtung: überschneidet sich mit "+clash.join(", ")+".":"");
+    return;
+  }
+  const td=e.target.closest("td[data-tip]");const tip=$("tip");clearTimeout(tipT);
   if(!td){tip.classList.add("hidden");return}
   tip.textContent=td.dataset.tip;tip.classList.remove("hidden");tipT=setTimeout(()=>tip.classList.add("hidden"),5000)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pick){pick=null;clearSel();$("editmsg").textContent=""}});
 function renderStats(){
   const per=MONATE.map(()=>({i:0,e:0,n:0}));
   for(let m=0;m<12;m++){const dim=new Date(year,m+1,0).getDate();per[m].n=dim;
@@ -300,6 +323,7 @@ function openEditor(){
   draft=BUCHUNGEN.map(b=>b.slice()).sort((a,b)=>a[0]<b[0]?-1:1);
   $("editor").innerHTML=editorHtml();$("eh").textContent="Buchungen "+year;$("editorbox").classList.remove("hidden");
   $("admin").scrollIntoView({behavior:"smooth",block:"start"});
+  syncPick();
 }
 $("editbtn").addEventListener("click",openEditor);
 const ADMINFILE="admin.enc.json",API="https://api.github.com/repos/"+REPO+"/contents/";
@@ -350,9 +374,9 @@ $("editor").addEventListener("input",e=>{const el=e.target;if(el.dataset.i!==und
 $("editor").addEventListener("change",e=>{const el=e.target;if(el.dataset.i!==undefined)draft[+el.dataset.i][+el.dataset.f]=el.value});
 $("editor").addEventListener("click",e=>{const i=e.target.dataset.del;if(i!==undefined){draft.splice(+i,1);$("editor").innerHTML=editorHtml()}});
 $("addrow").addEventListener("click",()=>{{const t=year+ymd(new Date()).slice(4);draft.push([t,t,"","Intern",""])};$("editor").innerHTML=editorHtml()});
-$("cancel").addEventListener("click",()=>{$("admin").classList.add("hidden")});
+$("cancel").addEventListener("click",()=>{$("admin").classList.add("hidden");$("editorbox").classList.add("hidden");syncPick()});
 function syncAdmin(){$("logout").classList.toggle("hidden",!store.get("belegung-token"))}
-function logout(){store.del("belegung-token");draft=[];$("token").value="";$("admin").classList.add("hidden");$("editorbox").classList.add("hidden");$("editmsg").textContent="";syncAdmin();window.scrollTo({top:0,behavior:"smooth"})}
+function logout(){store.del("belegung-token");draft=[];$("token").value="";$("admin").classList.add("hidden");$("editorbox").classList.add("hidden");$("editmsg").textContent="";syncAdmin();syncPick();window.scrollTo({top:0,behavior:"smooth"})}
 $("forget").addEventListener("click",logout);$("logout").addEventListener("click",logout);
 async function save(){
   const msg=$("editmsg");msg.className="msg";msg.textContent="";
