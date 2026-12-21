@@ -184,7 +184,7 @@ td.cur{box-shadow:inset 0 0 0 2px var(--today)}
   <div class="prow"><div><label for="popa">Art</label><select id="popa"><option>Intern</option><option>Extern</option></select></div>
   <div style="flex:1"><label for="popb">Bemerkung</label><input id="popb" type="text" autocomplete="off"></div></div>
   <div class="msg" id="popmsg" role="alert"></div>
-  <div class="row"><button class="btn primary" id="popsave" type="button">Speichern</button><button class="btn" id="popok" type="button">Übernehmen</button><button class="btn" id="popcancel" type="button">Abbrechen</button><button class="btn danger" id="popdel" type="button">Löschen</button></div>
+  <div class="row"><button class="btn primary" id="popsave" type="button">Speichern</button><button class="btn" id="popcancel" type="button">Abbrechen</button><button class="btn danger" id="popdel" type="button">Löschen</button></div>
 </div>
 <script>
 // Feiertage NRW (Einzeltage) und Ferien NRW (Von, Bis) laut Originaldokument
@@ -300,11 +300,10 @@ $("popperiod").addEventListener("click",()=>{
   pickFor=i;pickIsNew=nw;hideIdx=i;pick=null;clearSel();render();
   const tp=$("tip");clearTimeout(tipT);tp.textContent="Neuen Beginn anklicken, dann das neue Ende (Esc = abbrechen).";tp.classList.remove("hidden");
 });
-$("popok").addEventListener("click",()=>{applyPop()});
 $("popsave").addEventListener("click",async()=>{if(applyPop()){await save();const t=$("tip");t.textContent=$("editmsg").textContent||"Gespeichert.";t.classList.remove("hidden");clearTimeout(tipT);tipT=setTimeout(()=>t.classList.add("hidden"),6000)}});
 $("popcancel").addEventListener("click",()=>closePop(true));
 $("popdel").addEventListener("click",()=>{if(pop){draft.splice(pop.i,1);pop=null;$("pop").classList.add("hidden");render()}});
-$("pop").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();$("popok").click()}});
+$("pop").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();$("popsave").click()}});
 let pick=null;
 function clearSel(){document.querySelectorAll("#cal .sel").forEach(x=>x.classList.remove("sel"))}
 function markSel(d){document.querySelectorAll('#cal [data-date="'+d+'"]').forEach(x=>x.classList.add("sel"))}
