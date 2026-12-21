@@ -178,6 +178,8 @@ td.cur{box-shadow:inset 0 0 0 2px var(--today)}
 <div id="tip" class="hidden" role="status"></div>
 <div id="pop" class="hidden" role="dialog" aria-label="Buchung bearbeiten">
   <div id="poptitle"></div>
+  <div class="prow"><div style="flex:1"><label for="popv">Von</label><input id="popv" type="date"></div><div style="flex:1"><label for="popbis">Bis</label><input id="popbis" type="date"></div></div>
+  <button class="btn" id="popperiod" type="button">Zeitraum im Kalender neu wählen</button>
   <label for="popg">Gäste</label><input id="popg" type="text" autocomplete="off">
   <div class="prow"><div><label for="popa">Art</label><select id="popa"><option>Intern</option><option>Extern</option></select></div>
   <div style="flex:1"><label for="popb">Bemerkung</label><input id="popb" type="text" autocomplete="off"></div></div>
@@ -217,8 +219,9 @@ function feiertagName(s){
   return BEW[diff]||"Feiertag";
 }
 function yearsList(){const ys=new Set([new Date().getFullYear()]);FEIERTAGE.forEach(f=>ys.add(+f.slice(0,4)));BUCHUNGEN.forEach(b=>{ys.add(+b[0].slice(0,4));ys.add(+b[1].slice(0,4))});return [...ys].sort()}
+let hideIdx=-1,pickFor=null,pickIsNew=false;
 function src(){return (typeof draft!=="undefined"&&draft.length&&editing())?draft:BUCHUNGEN}
-function find(date){let hit=null;const A=src();for(let i=0;i<A.length;i++){const b=A[i];if(b[0]<=date&&b[1]>=date)hit=i}return hit}
+function find(date){let hit=null;const A=src();for(let i=0;i<A.length;i++){const b=A[i];if(i!==hideIdx&&b[0]<=date&&b[1]>=date)hit=i}return hit}
 function render(){
   const ys=yearsList();if(!ys.includes(year))year=ys[0];
   $("years").innerHTML=ys.map(y=>`<button class="btn" type="button" aria-pressed="${y===year}" data-y="${y}">${y}</button>`).join("");
@@ -270,6 +273,7 @@ function openPop(i,isNew,clash){
   const b=draft[i];if(!b)return;
   pop={i,isNew};
   $("poptitle").textContent=(isNew?"Neue Buchung ":"Buchung ")+fmt(b[0])+(b[1]!==b[0]?" bis "+fmt(b[1]):"");
+  $("popv").value=b[0];$("popbis").value=b[1];
   $("popg").value=b[2];$("popa").value=b[3];$("popb").value=b[4]||"";
   $("popmsg").textContent=clash&&clash.length?"Achtung: überschneidet sich mit "+clash.join(", ")+".":"";
   $("popdel").classList.toggle("hidden",isNew);
@@ -283,9 +287,19 @@ function closePop(cancel){
 function applyPop(){
   const g=$("popg").value.trim();
   if(!g){$("popmsg").textContent="Bitte Gäste eintragen.";return false}
-  const b=draft[pop.i];b[2]=g;b[3]=$("popa").value;b[4]=$("popb").value.trim();
+  const v=$("popv").value,bis=$("popbis").value;
+  if(!v||!bis){$("popmsg").textContent="Bitte Von und Bis ausfüllen.";return false}
+  if(bis<v){$("popmsg").textContent="Bis liegt vor Von.";return false}
+  const b=draft[pop.i];b[0]=v;b[1]=bis;b[2]=g;b[3]=$("popa").value;b[4]=$("popb").value.trim();
   pop=null;$("pop").classList.add("hidden");render();return true;
 }
+$("popperiod").addEventListener("click",()=>{
+  if(!pop)return;const i=pop.i,nw=pop.isNew,b=draft[i];
+  b[2]=$("popg").value.trim();b[3]=$("popa").value;b[4]=$("popb").value.trim();
+  pop=null;$("pop").classList.add("hidden");
+  pickFor=i;pickIsNew=nw;hideIdx=i;pick=null;clearSel();render();
+  const tp=$("tip");clearTimeout(tipT);tp.textContent="Neuen Beginn anklicken, dann das neue Ende (Esc = abbrechen).";tp.classList.remove("hidden");
+});
 $("popok").addEventListener("click",()=>{applyPop()});
 $("popsave").addEventListener("click",async()=>{if(applyPop()){await save();const t=$("tip");t.textContent=$("editmsg").textContent||"Gespeichert.";t.classList.remove("hidden");clearTimeout(tipT);tipT=setTimeout(()=>t.classList.add("hidden"),6000)}});
 $("popcancel").addEventListener("click",()=>closePop(true));
@@ -303,6 +317,12 @@ $("cal").addEventListener("click",e=>{
     if(!pick){pick=d;markSel(d);const tp=$("tip");clearTimeout(tipT);tp.textContent="Beginn: "+fmt(d)+". Jetzt den letzten Tag anklicken (derselbe Tag nochmal = eintägig, Esc = abbrechen).";tp.classList.remove("hidden");return}
     let a=pick,b=d;if(b<a)[a,b]=[b,a];
     pick=null;clearSel();
+    if(pickFor!==null){
+      const i=pickFor,nw=pickIsNew;pickFor=null;hideIdx=-1;
+      const clash=draft.filter((x,k)=>k!==i&&x[0]<=b&&x[1]>=a).map(x=>x[2]||"ohne Namen");
+      draft[i][0]=a;draft[i][1]=b;$("tip").classList.add("hidden");
+      render();openPop(i,nw,clash);return;
+    }
     const clash=draft.filter(x=>x[0]<=b&&x[1]>=a).map(x=>x[2]||"ohne Namen");
     draft.push([a,b,"","Intern",""]);
     $("tip").classList.add("hidden");
@@ -314,7 +334,7 @@ $("cal").addEventListener("click",e=>{
   const td=e.target.closest("td[data-tip]");const tip=$("tip");clearTimeout(tipT);
   if(!td){tip.classList.add("hidden");return}
   tip.textContent=td.dataset.tip;tip.classList.remove("hidden");tipT=setTimeout(()=>tip.classList.add("hidden"),5000)});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(pop){closePop(true)}else if(pick){pick=null;clearSel();$("tip").classList.add("hidden")}}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(pickFor!==null){const i=pickFor,nw=pickIsNew;pickFor=null;hideIdx=-1;pick=null;clearSel();$("tip").classList.add("hidden");render();openPop(i,nw,[])}else if(pop){closePop(true)}else if(pick){pick=null;clearSel();$("tip").classList.add("hidden")}}});
 function renderStats(){
   const per=MONATE.map(()=>({i:0,e:0,n:0}));
   for(let m=0;m<12;m++){const dim=new Date(year,m+1,0).getDate();per[m].n=dim;
