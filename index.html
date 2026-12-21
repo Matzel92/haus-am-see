@@ -71,7 +71,12 @@ td.cur{box-shadow:inset 0 0 0 2px var(--today)}
 #lock input[type=password],#lock input[type=text]{padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);width:100%}
 .msg{min-height:20px;color:var(--danger)}
 .msg.ok{color:var(--ok)}
-.stats{margin-bottom:8px}.stats table{min-width:520px}.stats th,.stats td{height:auto;padding:6px 10px;text-align:right;white-space:nowrap}.stats th:first-child,.stats td:first-child{text-align:left}.stats tr.sum td{font-weight:600}.pwchange{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.pwchange summary{cursor:pointer;font-weight:600}.editor{padding:12px;max-height:55vh;overflow:auto}.hint{margin:0 0 8px;color:var(--mute)}#cal.pick td[data-date]{cursor:crosshair}#cal td.sel{background:#cfe6f7!important;color:#1d2a2f!important;box-shadow:inset 0 0 0 2px var(--intern)}
+.stats{margin-bottom:8px}.stats table{min-width:520px}.stats th,.stats td{height:auto;padding:6px 10px;text-align:right;white-space:nowrap}.stats th:first-child,.stats td:first-child{text-align:left}.stats tr.sum td{font-weight:600}.pwchange{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.pwchange summary{cursor:pointer;font-weight:600}#pop{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(440px,94vw);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;z-index:20;box-shadow:0 8px 28px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:6px}
+#pop #poptitle{font-weight:600}
+#pop input,#pop select{padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);width:100%}
+#pop .prow{display:flex;gap:8px}
+#pop .row{margin-top:4px}
+.editor{padding:12px;max-height:55vh;overflow:auto}.hint{margin:0 0 8px;color:var(--mute)}#cal.pick td[data-date]{cursor:crosshair}#cal td.sel{background:#cfe6f7!important;color:#1d2a2f!important;box-shadow:inset 0 0 0 2px var(--intern)}
 .editor table{min-width:820px}
 .editor td{padding:4px;height:auto;white-space:normal}
 .editor input,.editor select{width:100%;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
@@ -171,6 +176,14 @@ td.cur{box-shadow:inset 0 0 0 2px var(--today)}
 </div>
 </div>
 <div id="tip" class="hidden" role="status"></div>
+<div id="pop" class="hidden" role="dialog" aria-label="Buchung bearbeiten">
+  <div id="poptitle"></div>
+  <label for="popg">Gäste</label><input id="popg" type="text" autocomplete="off">
+  <div class="prow"><div><label for="popa">Art</label><select id="popa"><option>Intern</option><option>Extern</option></select></div>
+  <div style="flex:1"><label for="popb">Bemerkung</label><input id="popb" type="text" autocomplete="off"></div></div>
+  <div class="msg" id="popmsg" role="alert"></div>
+  <div class="row"><button class="btn primary" id="popsave" type="button">Speichern</button><button class="btn" id="popok" type="button">Übernehmen</button><button class="btn" id="popcancel" type="button">Abbrechen</button><button class="btn danger" id="popdel" type="button">Löschen</button></div>
+</div>
 <script>
 // Feiertage NRW (Einzeltage) und Ferien NRW (Von, Bis) laut Originaldokument
 const FEIERTAGE = ["2026-01-01", "2026-04-03", "2026-04-05", "2026-04-06", "2026-05-01", "2026-05-14", "2026-05-24", "2026-05-25", "2026-06-04", "2026-10-03", "2026-11-01", "2026-12-25", "2026-12-26", "2027-01-01", "2027-03-26", "2027-03-28", "2027-03-29", "2027-05-01", "2027-05-06", "2027-05-16", "2027-05-17", "2027-05-27", "2027-10-03", "2027-11-01", "2027-12-25", "2027-12-26", "2028-01-01", "2028-04-14", "2028-04-16", "2028-04-17", "2028-05-01", "2028-05-25", "2028-06-04", "2028-06-05", "2028-06-15", "2028-10-03", "2028-11-01", "2028-12-25", "2028-12-26"];
@@ -204,7 +217,8 @@ function feiertagName(s){
   return BEW[diff]||"Feiertag";
 }
 function yearsList(){const ys=new Set([new Date().getFullYear()]);FEIERTAGE.forEach(f=>ys.add(+f.slice(0,4)));BUCHUNGEN.forEach(b=>{ys.add(+b[0].slice(0,4));ys.add(+b[1].slice(0,4))});return [...ys].sort()}
-function find(date){let hit=null;for(let i=0;i<BUCHUNGEN.length;i++){const b=BUCHUNGEN[i];if(b[0]<=date&&b[1]>=date)hit=i}return hit}
+function src(){return (typeof draft!=="undefined"&&draft.length&&editing())?draft:BUCHUNGEN}
+function find(date){let hit=null;const A=src();for(let i=0;i<A.length;i++){const b=A[i];if(b[0]<=date&&b[1]>=date)hit=i}return hit}
 function render(){
   const ys=yearsList();if(!ys.includes(year))year=ys[0];
   $("years").innerHTML=ys.map(y=>`<button class="btn" type="button" aria-pressed="${y===year}" data-y="${y}">${y}</button>`).join("");
@@ -226,9 +240,9 @@ function render(){
       if(!first)continue;
       let n=1;const dim=new Date(year,m+1,0).getDate();
       while(d+n<=dim&&find(ymd(new Date(year,m,d+n)))===i)n++;
-      const b=BUCHUNGEN[i],c=b[3]==="Extern"?"e":"i";
+      const b=src()[i],c=b[3]==="Extern"?"e":"i";
       const label=b[2]+(b[4]?" ("+b[4]+")":"");
-      h+=`<td class="${c}" rowspan="${n}" title="${esc(label+": "+fmt(b[0])+" bis "+fmt(b[1]))}" data-tip="${esc(label+" · "+fmt(b[0])+" bis "+fmt(b[1]))}"><div class="bk"><span>${esc(label)}</span></div></td>`;
+      h+=`<td class="${c}" rowspan="${n}" title="${esc(label+": "+fmt(b[0])+" bis "+fmt(b[1]))}" data-bi="${i}" data-tip="${esc(label+" · "+fmt(b[0])+" bis "+fmt(b[1]))}"><div class="bk"><span>${esc(label)}</span></div></td>`;
     }
     h+=`<td class="n${t===year+"-"+t.slice(5,7)+"-"+String(d).padStart(2,"0")&&t.slice(0,4)==year?" today":""}">${d}</td></tr>`;
   }
@@ -251,6 +265,32 @@ let fitT;function fitSoon(){cancelAnimationFrame(fitT);fitT=requestAnimationFram
 window.addEventListener("resize",()=>{clearTimeout(window.__rt);window.__rt=setTimeout(fitSoon,150)});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitSoon);
 let tipT;
+let pop=null;
+function openPop(i,isNew,clash){
+  const b=draft[i];if(!b)return;
+  pop={i,isNew};
+  $("poptitle").textContent=(isNew?"Neue Buchung ":"Buchung ")+fmt(b[0])+(b[1]!==b[0]?" bis "+fmt(b[1]):"");
+  $("popg").value=b[2];$("popa").value=b[3];$("popb").value=b[4]||"";
+  $("popmsg").textContent=clash&&clash.length?"Achtung: überschneidet sich mit "+clash.join(", ")+".":"";
+  $("popdel").classList.toggle("hidden",isNew);
+  $("pop").classList.remove("hidden");$("popg").focus();
+}
+function closePop(cancel){
+  if(!pop){$("pop").classList.add("hidden");return}
+  if(cancel&&pop.isNew)draft.splice(pop.i,1);
+  pop=null;$("pop").classList.add("hidden");if(cancel)render();
+}
+function applyPop(){
+  const g=$("popg").value.trim();
+  if(!g){$("popmsg").textContent="Bitte Gäste eintragen.";return false}
+  const b=draft[pop.i];b[2]=g;b[3]=$("popa").value;b[4]=$("popb").value.trim();
+  pop=null;$("pop").classList.add("hidden");render();return true;
+}
+$("popok").addEventListener("click",()=>{applyPop()});
+$("popsave").addEventListener("click",async()=>{if(applyPop()){await save();const t=$("tip");t.textContent=$("editmsg").textContent||"Gespeichert.";t.classList.remove("hidden");clearTimeout(tipT);tipT=setTimeout(()=>t.classList.add("hidden"),6000)}});
+$("popcancel").addEventListener("click",()=>closePop(true));
+$("popdel").addEventListener("click",()=>{if(pop){draft.splice(pop.i,1);pop=null;$("pop").classList.add("hidden");render()}});
+$("pop").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();$("popok").click()}});
 let pick=null;
 function clearSel(){document.querySelectorAll("#cal .sel").forEach(x=>x.classList.remove("sel"))}
 function markSel(d){document.querySelectorAll('#cal [data-date="'+d+'"]').forEach(x=>x.classList.add("sel"))}
@@ -260,25 +300,25 @@ $("cal").addEventListener("click",e=>{
   const dc=e.target.closest("td[data-date]");
   if(dc&&editing()){
     const d=dc.dataset.date,m=$("editmsg");m.className="msg";
-    if(!pick){pick=d;markSel(d);m.className="msg ok";m.textContent="Beginn: "+fmt(d)+". Jetzt den letzten Tag anklicken (derselbe Tag nochmal = eintägig, Esc = abbrechen).";return}
+    if(!pick){pick=d;markSel(d);const tp=$("tip");clearTimeout(tipT);tp.textContent="Beginn: "+fmt(d)+". Jetzt den letzten Tag anklicken (derselbe Tag nochmal = eintägig, Esc = abbrechen).";tp.classList.remove("hidden");return}
     let a=pick,b=d;if(b<a)[a,b]=[b,a];
     pick=null;clearSel();
     const clash=draft.filter(x=>x[0]<=b&&x[1]>=a).map(x=>x[2]||"ohne Namen");
     draft.push([a,b,"","Intern",""]);
-    $("editor").innerHTML=editorHtml();
-    const inp=document.querySelector('#editor input[data-i="'+(draft.length-1)+'"][data-f="2"]');
-    $("editorbox").scrollIntoView({behavior:"smooth",block:"start"});if(inp)inp.focus({preventScroll:true});
-    m.className="msg ok";m.textContent="Neue Buchung "+fmt(a)+" bis "+fmt(b)+" angelegt. Bitte Gäste eintragen, Art prüfen und speichern."+(clash.length?" Achtung: überschneidet sich mit "+clash.join(", ")+".":"");
+    $("tip").classList.add("hidden");
+    render();openPop(draft.length-1,true,clash);
     return;
   }
+  const bk=e.target.closest("td[data-bi]");
+  if(bk&&editing()&&!pick){openPop(+bk.dataset.bi,false,[]);return}
   const td=e.target.closest("td[data-tip]");const tip=$("tip");clearTimeout(tipT);
   if(!td){tip.classList.add("hidden");return}
   tip.textContent=td.dataset.tip;tip.classList.remove("hidden");tipT=setTimeout(()=>tip.classList.add("hidden"),5000)});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pick){pick=null;clearSel();$("editmsg").textContent=""}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(pop){closePop(true)}else if(pick){pick=null;clearSel();$("tip").classList.add("hidden")}}});
 function renderStats(){
   const per=MONATE.map(()=>({i:0,e:0,n:0}));
   for(let m=0;m<12;m++){const dim=new Date(year,m+1,0).getDate();per[m].n=dim;
-    for(let d=1;d<=dim;d++){const i=find(ymd(new Date(year,m,d)));if(i!==null)per[m][BUCHUNGEN[i][3]==="Extern"?"e":"i"]++}}
+    for(let d=1;d<=dim;d++){const i=find(ymd(new Date(year,m,d)));if(i!==null)per[m][src()[i][3]==="Extern"?"e":"i"]++}}
   const tot=per.reduce((a,p)=>({i:a.i+p.i,e:a.e+p.e,n:a.n+p.n}),{i:0,e:0,n:0});
   const pct=(x,n)=>(n?Math.round(x/n*1000)/10:0).toString().replace(".",",")+" %";
   const row=(l,p,c)=>`<tr class="${c||""}"><td>${l}</td><td>${p.i}</td><td>${p.e}</td><td>${p.i+p.e}</td><td>${pct(p.i+p.e,p.n)}</td></tr>`;
@@ -323,7 +363,7 @@ function openEditor(){
   draft=BUCHUNGEN.map(b=>b.slice()).sort((a,b)=>a[0]<b[0]?-1:1);
   $("editor").innerHTML=editorHtml();$("eh").textContent="Buchungen "+year;$("editorbox").classList.remove("hidden");
   $("admin").scrollIntoView({behavior:"smooth",block:"start"});
-  syncPick();
+  syncPick();render();
 }
 $("editbtn").addEventListener("click",openEditor);
 const ADMINFILE="admin.enc.json",API="https://api.github.com/repos/"+REPO+"/contents/";
@@ -374,9 +414,9 @@ $("editor").addEventListener("input",e=>{const el=e.target;if(el.dataset.i!==und
 $("editor").addEventListener("change",e=>{const el=e.target;if(el.dataset.i!==undefined)draft[+el.dataset.i][+el.dataset.f]=el.value});
 $("editor").addEventListener("click",e=>{const i=e.target.dataset.del;if(i!==undefined){draft.splice(+i,1);$("editor").innerHTML=editorHtml()}});
 $("addrow").addEventListener("click",()=>{{const t=year+ymd(new Date()).slice(4);draft.push([t,t,"","Intern",""])};$("editor").innerHTML=editorHtml()});
-$("cancel").addEventListener("click",()=>{$("admin").classList.add("hidden");$("editorbox").classList.add("hidden");syncPick()});
+$("cancel").addEventListener("click",()=>{$("admin").classList.add("hidden");$("editorbox").classList.add("hidden");closePop();syncPick();render()});
 function syncAdmin(){$("logout").classList.toggle("hidden",!store.get("belegung-token"))}
-function logout(){store.del("belegung-token");draft=[];$("token").value="";$("admin").classList.add("hidden");$("editorbox").classList.add("hidden");$("editmsg").textContent="";syncAdmin();syncPick();window.scrollTo({top:0,behavior:"smooth"})}
+function logout(){store.del("belegung-token");draft=[];$("token").value="";$("admin").classList.add("hidden");$("editorbox").classList.add("hidden");$("editmsg").textContent="";syncAdmin();closePop();syncPick();render();window.scrollTo({top:0,behavior:"smooth"})}
 $("forget").addEventListener("click",logout);$("logout").addEventListener("click",logout);
 async function save(){
   const msg=$("editmsg");msg.className="msg";msg.textContent="";
