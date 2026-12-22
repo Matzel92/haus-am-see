@@ -41,6 +41,7 @@ th{font:600 13px var(--sans);text-align:center;padding:8px 6px;border-bottom:1px
 td{height:26px;padding:0 5px;border:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;font-variant-numeric:tabular-nums}
 td.n{text-align:center;color:var(--mute);padding:0}
 td.w{padding:0;text-align:center;font-size:10.5px;color:var(--mute)}
+td.w .kw{display:block;font-size:9px;font-weight:700;line-height:1}
 td.w.sw{font-weight:600;color:var(--ink)}
 td.w.f{background:var(--feiertag);color:#fff;border-color:var(--feiertag)}
 td.w.v{background:var(--ferien);color:#1d2a2f;border-color:var(--ferien)}
@@ -220,6 +221,8 @@ function feiertagName(s){
   const y=+s.slice(0,4),diff=Math.round((new Date(y,+s.slice(5,7)-1,+s.slice(8))-easter(y))/864e5);
   return BEW[diff]||"Feiertag";
 }
+// Kalenderwoche nach ISO 8601 (Woche mit dem Donnerstag zählt)
+function kw(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));return Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/864e5+1)/7)}
 function yearsList(){const ys=new Set([new Date().getFullYear()]);FEIERTAGE.forEach(f=>ys.add(+f.slice(0,4)));BUCHUNGEN.forEach(b=>{ys.add(+b[0].slice(0,4));ys.add(+b[1].slice(0,4))});return [...ys].sort()}
 let hideIdx=-1,pickFor=null,pickIsNew=false;
 function src(){return (typeof draft!=="undefined"&&draft.length&&editing())?draft:BUCHUNGEN}
@@ -238,7 +241,7 @@ function render(){
       const s=ymd(dt),wd=dt.getDay();
       let wc="w"+(wd===0||wd===6?" sw":"");
       if(FEIERTAGE.includes(s))wc+=" f";else if(FERIEN.some(r=>r[0]<=s&&r[1]>=s))wc+=" v";
-      h+=`<td class="${wc}${s===t?" today":""}" data-date="${s}">${WT[wd]}</td>`;
+      h+=`<td class="${wc}${s===t?" today":""}" data-date="${s}"${wd===1?` title="Kalenderwoche ${kw(dt)}"`:""}>${WT[wd]}${wd===1?`<span class="kw">${kw(dt)}</span>`:""}</td>`;
       const i=find(s);
       if(i===null){const fn=feiertagName(s);h+=fn?`<td class="hn${s===t?" cur":""}" data-date="${s}" title="${esc(fn)}"><div class="bk" data-fs="11"><span>${esc(fn)}</span></div></td>`:(s===t?`<td class="cur" data-date="${s}"></td>`:`<td data-date="${s}"></td>`);continue}
       const first=d===1||find(ymd(new Date(year,m,d-1)))!==i;
