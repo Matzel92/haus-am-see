@@ -96,31 +96,42 @@ td.cur{box-shadow:inset 0 0 0 2px var(--today)}
  header,.stats-h,.stand{padding-left:8px;padding-right:8px}
  #admin{padding:0 8px}
 }
+#lock{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(380px,92vw);margin:0;z-index:30;box-shadow:0 8px 28px rgba(0,0,0,.3)}
+#app.public .priv{display:none!important}
+#app:not(.public) .pubonly,#app:not(.public) #details{display:none!important}
+td.b{position:relative;padding:0;background:var(--belegt);color:#fff;font-weight:600;border-left:0;border-right:0;border-top-color:var(--panel);border-bottom-color:var(--panel);overflow:hidden}
+td.b .bk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+td.b .bk span{display:block}
+:root{--belegt:#5b6b78}
 </style>
 </head>
 <body>
-<main id="lock">
-  <h1>Belegung Haus am See</h1>
+<main id="lock" class="hidden" role="dialog" aria-label="Details anzeigen">
+  <strong>Details anzeigen</strong>
   <label for="pw">Passwort</label>
   <input id="pw" type="password" autocomplete="current-password">
   <label><input id="remember" type="checkbox" checked> Auf diesem Gerät merken</label>
-  <button class="btn primary" id="unlock" type="button">Öffnen</button>
+  <div class="row"><button class="btn primary" id="unlock" type="button">Anzeigen</button><button class="btn" id="lockcancel" type="button">Abbrechen</button></div>
   <div class="msg" id="lockmsg" role="alert"></div>
 </main>
-<div id="app" class="hidden">
+<div id="app" class="public">
 <header>
   <h1>Belegung Haus am See <span id="yr"></span></h1>
   <div class="years" id="years" role="group" aria-label="Jahr"></div>
-  <button class="btn" id="editbtn" type="button">Bearbeiten</button>
+  <button class="btn" id="details" type="button">Details anzeigen</button>
+  <button class="btn priv" id="editbtn" type="button">Bearbeiten</button>
+  <button class="btn priv" id="hide" type="button">Details ausblenden</button>
   <button class="btn hidden" id="logout" type="button">Abmelden</button>
   <div class="legend">
-    <span><i style="background:var(--intern)"></i>Belegt intern</span>
-    <span><i style="background:var(--extern)"></i>Belegt extern</span>
+    <span class="pubonly"><i style="background:var(--belegt)"></i>Belegt</span>
+    <span class="priv"><i style="background:var(--intern)"></i>Belegt intern</span>
+    <span class="priv"><i style="background:var(--extern)"></i>Belegt extern</span>
     <span><i style="background:var(--feiertag)"></i>Feiertag NRW</span>
     <span><i style="background:var(--ferien)"></i>Ferien NRW</span>
   </div>
 </header>
 <div class="stand" id="stand"></div>
+<div class="stand msg" id="pubmsg" role="status"></div>
 <div class="wrap">
   <section id="admin" class="hidden">
     <h2 id="eh">Buchungen bearbeiten</h2>
@@ -211,7 +222,8 @@ FERIEN.forEach(r=>{const d=new Date(r[1]+"T12:00:00");if(d.getDay()===6){d.setDa
 const fmt=s=>s.split("-").reverse().join(".");
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
-let BUCHUNGEN=[],STAND="",PW="",SHA=null,year=new Date().getFullYear();
+const PUBFILE="public.json";
+let PUBLIC=true,BUCHUNGEN=[],STAND="",PW="",SHA=null,year=new Date().getFullYear();
 function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return new Date(y,mo-1,da)}
 const FIX={"01-01":"Neujahr","05-01":"Tag der Arbeit","10-03":"Tag der deutschen Einheit","11-01":"Allerheiligen","12-25":"1. Weihnachtstag","12-26":"2. Weihnachtstag"};
 const BEW={"-2":"Karfreitag","0":"Ostersonntag","1":"Ostermontag","39":"Christi Himmelfahrt","49":"Pfingstsonntag","50":"Pfingstmontag","60":"Fronleichnam"};
@@ -248,7 +260,9 @@ function render(){
       if(!first)continue;
       let n=1;const dim=new Date(year,m+1,0).getDate();
       while(d+n<=dim&&find(ymd(new Date(year,m,d+n)))===i)n++;
-      const b=src()[i],c=b[3]==="Extern"?"e":"i";
+      const b=src()[i];
+      if(PUBLIC){h+=`<td class="b" rowspan="${n}" title="Belegt"><div class="bk"><span>belegt</span></div></td>`;continue}
+      const c=b[3]==="Extern"?"e":"i";
       const label=b[2]+(b[4]?" ("+b[4]+")":"");
       h+=`<td class="${c}" rowspan="${n}" title="${esc(label+": "+fmt(b[0])+" bis "+fmt(b[1]))}" data-bi="${i}" data-tip="${esc(label+" · "+fmt(b[0])+" bis "+fmt(b[1]))}"><div class="bk"><span><span class="nm">${esc(b[2])}</span>${b[4]?`<span class="rm">${esc(b[4])}</span>`:""}</span></div></td>`;
     }
@@ -370,14 +384,50 @@ async function unlock(pw,remember){
   $("lockmsg").textContent="";
   let enc;try{enc=await loadEnc()}catch(e){$("lockmsg").textContent="Die Daten konnten nicht geladen werden.";return false}
   let data;try{data=await decryptData(enc,pw)}catch(e){$("lockmsg").textContent="Passwort falsch.";return false}
-  BUCHUNGEN=data.buchungen;STAND=data.stand||"";PW=pw;
+  BUCHUNGEN=data.buchungen;STAND=data.stand||"";PW=pw;PUBLIC=false;$("pubmsg").textContent="";$("pw").value="";
   if(remember)store.set("belegung-pw",pw);
-  $("lock").classList.add("hidden");$("app").classList.remove("hidden");
+  $("lock").classList.add("hidden");$("app").classList.remove("public");
   const ys=yearsList();year=ys.includes(new Date().getFullYear())?new Date().getFullYear():ys[0];
   syncAdmin();render();return true;
 }
 $("unlock").addEventListener("click",()=>unlock($("pw").value,$("remember").checked));
 $("pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("unlock").click()});
+// --- Offene Ansicht: nur belegte Zeiträume, zusammengefasst, ohne Namen und Art ---
+function belegt(list){
+  const next=d=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+1);return ymd(x)},out=[];
+  list.map(b=>[b[0],b[1]]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).forEach(r=>{const l=out[out.length-1];if(l&&r[0]<=next(l[1])){if(r[1]>l[1])l[1]=r[1]}else out.push(r)});
+  return out;
+}
+async function loadPublic(){
+  try{const f=await getFile(PUBFILE);if(f)return f.json}catch(e){}
+  try{const r=await fetch(PUBFILE+"?t="+Date.now(),{cache:"no-store"});if(r.ok)return await r.json()}catch(e){}
+  return null;
+}
+async function showPublic(){
+  const p=await loadPublic();
+  if(!PUBLIC)return;
+  BUCHUNGEN=p?p.belegt.map(r=>[r[0],r[1],"","",""]):[];STAND=p?p.stand:"";
+  $("pubmsg").textContent=p?"":"Die Belegung ist noch nicht veröffentlicht oder gerade nicht erreichbar. Leere Felder bedeuten nicht, dass das Haus frei ist.";
+  render();
+}
+// schreibt public.json, wenn sie vom aktuellen Stand abweicht (braucht den Admin-Token)
+async function publishPublic(){
+  const token=store.get("belegung-token");if(!token||PUBLIC)return true;
+  const data={v:1,stand:STAND,belegt:belegt(BUCHUNGEN)};
+  try{
+    const f=await getFile(PUBFILE,token);
+    if(f&&f.sha&&JSON.stringify(f.json)===JSON.stringify(data))return true;
+    const body={message:"Offene Belegung aktualisiert",content:btoa(JSON.stringify(data)),branch:"main"};
+    if(f&&f.sha)body.sha=f.sha;
+    const r=await fetch(API+PUBFILE,{method:"PUT",headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body)});
+    return r.ok;
+  }catch(e){return false}
+}
+const PUBFAIL="Die offene Ansicht (ohne Passwort) konnte nicht aktualisiert werden. Bitte noch einmal speichern.";
+$("details").addEventListener("click",()=>{$("lock").classList.remove("hidden");$("lockmsg").textContent="";$("pw").focus()});
+$("lockcancel").addEventListener("click",()=>{$("lock").classList.add("hidden");$("pw").value=""});
+$("hide").addEventListener("click",()=>{store.del("belegung-pw");store.del("belegung-token");location.reload()});
+
 // --- Bearbeiten ---
 let draft=[];
 function editorHtml(){
@@ -398,6 +448,7 @@ function openEditor(){
   $("editor").innerHTML=editorHtml();$("eh").textContent="Buchungen "+year;$("editorbox").classList.remove("hidden");
   $("admin").scrollIntoView({behavior:"smooth",block:"start"});
   syncPick();render();
+  publishPublic().then(ok=>{if(!ok){$("editmsg").className="msg";$("editmsg").textContent=PUBFAIL}});
 }
 $("editbtn").addEventListener("click",openEditor);
 const ADMINFILE="admin.enc.json",API="https://api.github.com/repos/"+REPO+"/contents/";
@@ -474,7 +525,8 @@ async function save(){
     const r=await fetch(api,{method:"PUT",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(body)});
     if(!r.ok){const t=await r.text();throw new Error(r.status===404||r.status===403||r.status===401?"Keine Schreibrechte. Prüfe, ob der Token für haus-am-see das Recht „Contents: Read and write“ hat.":"Speichern fehlgeschlagen ("+r.status+"): "+t.slice(0,120))}
     BUCHUNGEN=clean;STAND=stand;render();
-    msg.className="msg ok";msg.textContent="Gespeichert. Alle sehen die neue Belegung beim nächsten Laden der Seite.";
+    if(await publishPublic()){msg.className="msg ok";msg.textContent="Gespeichert. Alle sehen die neue Belegung beim nächsten Laden der Seite."}
+    else msg.textContent="Gespeichert. "+PUBFAIL;
   }catch(e){msg.textContent=e.message||"Speichern fehlgeschlagen."}
   finally{$("save").disabled=false}
 }
@@ -498,9 +550,11 @@ $("sitepwsave").addEventListener("click",async()=>{
   finally{$("sitepwsave").disabled=false}
 });
 $("save").addEventListener("click",save);
-// automatisch öffnen, wenn das Passwort gemerkt ist
+// Start: offene Ansicht; mit gemerktem Passwort direkt die Details
 const saved=store.get("belegung-pw");
-if(saved){unlock(saved,true).then(ok=>{if(!ok){store.del("belegung-pw");$("lock").classList.remove("hidden")}})}
+render();
+if(saved){unlock(saved,true).then(ok=>{if(!ok){store.del("belegung-pw");$("lockmsg").textContent="";showPublic()}})}
+else showPublic();
 </script>
 </body>
 </html>
