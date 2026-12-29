@@ -389,7 +389,7 @@ async function unlock(pw,remember){
   $("lock").classList.add("hidden");$("app").classList.remove("public");
   const HOUSE=["Haus","am","See"].join(" ");$("house").textContent=" "+HOUSE;document.title="Belegung "+HOUSE;
   const ys=yearsList();year=ys.includes(new Date().getFullYear())?new Date().getFullYear():ys[0];
-  syncAdmin();render();return true;
+  syncAdmin();render();publishPublic();return true;
 }
 $("unlock").addEventListener("click",()=>unlock($("pw").value,$("remember").checked));
 $("pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("unlock").click()});
@@ -418,11 +418,28 @@ async function publishPublic(){
   try{
     const f=await getFile(PUBFILE,token);
     if(f&&f.sha&&JSON.stringify(f.json)===JSON.stringify(data))return true;
-    const body={message:"Offene Belegung aktualisiert",content:btoa(JSON.stringify(data)),branch:"main"};
-    if(f&&f.sha)body.sha=f.sha;
-    const r=await fetch(API+PUBFILE,{method:"PUT",headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const r=await putFile(PUBFILE,data,"Offene Belegung aktualisiert",token);
     return r.ok;
   }catch(e){return false}
+}
+let queue=Promise.resolve();
+function putFile(name,obj,message,token){
+  const job=queue.then(async()=>{
+    const headers={Accept:"application/vnd.github+json",Authorization:"Bearer "+token};
+    let r;
+    for(let n=0;n<4;n++){
+      if(n)await new Promise(ok=>setTimeout(ok,700*n));
+      const g=await fetch(API+name+"?ref=main&t="+Date.now(),{headers,cache:"no-store"});
+      if(g.status===401||g.status===403)return g;
+      const body={message,content:btoa(JSON.stringify(obj)),branch:"main"};
+      if(g.ok)body.sha=(await g.json()).sha;
+      r=await fetch(API+name,{method:"PUT",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(body)});
+      if(r.status!==409&&r.status!==422)break;
+    }
+    return r;
+  });
+  queue=job.catch(()=>{});
+  return job;
 }
 const PUBFAIL="Die offene Ansicht (ohne Passwort) konnte nicht aktualisiert werden. Bitte noch einmal speichern.";
 $("details").addEventListener("click",()=>{$("lock").classList.remove("hidden");$("lockmsg").textContent="";$("pw").focus()});
@@ -511,25 +528,18 @@ async function save(){
     if(b[1]<b[0]){msg.textContent="Bei „"+b[2]+"“ liegt Bis vor Von.";return}
   }
   const token=store.get("belegung-token");
-  const headers={Accept:"application/vnd.github+json",Authorization:"Bearer "+token};
-  const api=`https://api.github.com/repos/${REPO}/contents/${FILE}`;
-  $("save").disabled=true;msg.textContent="Speichere …";
+  $("save").disabled=true;$("popsave").disabled=true;msg.textContent="Speichere …";
   try{
-    const g=await fetch(api+"?ref=main",{headers,cache:"no-store"});
-    if(g.status===401||g.status===403){throw new Error("Der Admin-Token wird nicht akzeptiert. Entferne ihn und richte ihn neu ein.")}
-    const sha=g.ok?(await g.json()).sha:undefined;
     const clean=draft.map(b=>[b[0],b[1],b[2].trim(),b[3],(b[4]||"").trim()]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
     const stand=ymd(new Date());
     const enc=await encryptData({buchungen:clean,stand},PW);
-    const body={message:"Belegung aktualisiert",content:btoa(JSON.stringify(enc)),branch:"main"};
-    if(sha)body.sha=sha;
-    const r=await fetch(api,{method:"PUT",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const r=await putFile(FILE,enc,"Belegung aktualisiert",token);
     if(!r.ok){const t=await r.text();throw new Error(r.status===404||r.status===403||r.status===401?"Keine Schreibrechte. Prüfe, ob der Token für haus-am-see das Recht „Contents: Read and write“ hat.":"Speichern fehlgeschlagen ("+r.status+"): "+t.slice(0,120))}
     BUCHUNGEN=clean;STAND=stand;render();
     if(await publishPublic()){msg.className="msg ok";msg.textContent="Gespeichert. Alle sehen die neue Belegung beim nächsten Laden der Seite."}
     else msg.textContent="Gespeichert. "+PUBFAIL;
   }catch(e){msg.textContent=e.message||"Speichern fehlgeschlagen."}
-  finally{$("save").disabled=false}
+  finally{$("save").disabled=false;$("popsave").disabled=false}
 }
 $("sitepwsave").addEventListener("click",async()=>{
   const m=$("sitepwmsg");m.className="msg";m.textContent="";
@@ -542,7 +552,7 @@ $("sitepwsave").addEventListener("click",async()=>{
     const f=await getFile(FILE,token);if(!f||!f.sha)throw new Error("Die aktuellen Daten konnten nicht geladen werden.");
     const data=await decryptData(f.json,PW);
     const enc=await encryptData(data,n);
-    const r=await fetch(API+FILE,{method:"PUT",headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({message:"Seitenpasswort geändert",content:btoa(JSON.stringify(enc)),branch:"main",sha:f.sha})});
+    const r=await putFile(FILE,enc,"Seitenpasswort geändert",token);
     if(!r.ok)throw new Error("Ändern fehlgeschlagen ("+r.status+").");
     PW=n;if(store.get("belegung-pw"))store.set("belegung-pw",n);
     $("sitepw").value="";$("sitepw2").value="";
