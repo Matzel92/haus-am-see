@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Belegung Haus am See</title>
+<title>Belegung</title>
 <style>
 /* Farben wie im Originaldokument */
 :root{--bg:#f6f7f5;--panel:#fff;--ink:#1d2a2f;--mute:#6b7a80;--line:#dfe4e2;
@@ -116,7 +116,7 @@ td.b .bk span{display:block}
 </main>
 <div id="app" class="public">
 <header>
-  <h1>Belegung Haus am See <span id="yr"></span></h1>
+  <h1>Belegung<span id="house"></span> <span id="yr"></span></h1>
   <div class="years" id="years" role="group" aria-label="Jahr"></div>
   <button class="btn" id="details" type="button">Details anzeigen</button>
   <button class="btn priv" id="editbtn" type="button">Bearbeiten</button>
@@ -387,6 +387,7 @@ async function unlock(pw,remember){
   BUCHUNGEN=data.buchungen;STAND=data.stand||"";PW=pw;PUBLIC=false;$("pubmsg").textContent="";$("pw").value="";
   if(remember)store.set("belegung-pw",pw);
   $("lock").classList.add("hidden");$("app").classList.remove("public");
+  const HOUSE=["Haus","am","See"].join(" ");$("house").textContent=" "+HOUSE;document.title="Belegung "+HOUSE;
   const ys=yearsList();year=ys.includes(new Date().getFullYear())?new Date().getFullYear():ys[0];
   syncAdmin();render();return true;
 }
