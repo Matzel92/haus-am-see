@@ -316,10 +316,25 @@ function fitNames(){
       if(over()){rm.classList.add("off");run(7)}
     }else run(7);
   });
-  document.querySelectorAll("#cal .bl").forEach(l=>{
-    l.classList.remove("off");
-    const a=l.getBoundingClientRect(),b=l.parentNode.querySelector(".bk>span").getBoundingClientRect();
-    if(a.top<b.bottom&&a.bottom>b.top)l.classList.add("off");
+  // Namen leicht verschieben, damit die Tonnen-Bezeichnungen frei bleiben
+  document.querySelectorAll("#cal td").forEach(td=>{
+    const labels=[...td.querySelectorAll(":scope>.bl")];if(!labels.length)return;
+    const bk=td.querySelector(".bk"),sp=bk.firstElementChild;
+    labels.forEach(l=>l.classList.remove("off"));sp.style.transform="";
+    const base=bk.getBoundingClientRect(),H=base.height;
+    const used=labels.map(l=>{const r=l.getBoundingClientRect();return [r.top-base.top,r.bottom-base.top-3]});
+    let fs=parseFloat(bk.style.fontSize)||13.5;
+    for(;;){
+      const h=sp.offsetHeight,mid=(H-h)/2;let best=null;
+      for(let y=0;y<=H-h;y++)if(!used.some(u=>y<u[1]&&y+h>u[0])&&(best===null||Math.abs(y-mid)<Math.abs(best-mid)))best=y;
+      if(best!==null){sp.style.transform="translateY("+(best-mid)+"px)";return}
+      if(fs<=8.5)break;
+      fs-=0.5;bk.style.fontSize=fs+"px";
+    }
+    labels.forEach(l=>l.classList.add("off"));
+    const rm=sp.querySelector(".rm");fs=13.5;bk.style.fontSize=fs+"px";
+    while(fs>(rm?10:7)&&(sp.offsetHeight>H-2||sp.scrollWidth>bk.clientWidth-2)){fs-=0.5;bk.style.fontSize=fs+"px"}
+    if(rm&&sp.offsetHeight>H-2){rm.classList.add("off")}
   });
 }
 let fitT;function fitSoon(){cancelAnimationFrame(fitT);fitT=requestAnimationFrame(fitNames)}
