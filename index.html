@@ -109,6 +109,13 @@ td.b .bk span{display:block}
 #cal td.w.today[class*="mk-"]{box-shadow:inset 0 0 0 2px #fff}
 #cal td.tn-r{background:#d6d6d6}#cal td.tn-p{background:#cdd2fb}#cal td.tn-g{background:#fffab0}
 #cal td.tn .bk{color:#1d2a2f;font-weight:700}
+#cal td.w.f[class*="mk-"],#cal td.w.v[class*="mk-"]{color:#1d2a2f;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff}
+#cal td.w.f.mk-r{background:linear-gradient(to bottom right,var(--feiertag) 49%,#fff 49% 51%,#6e6e6e 51%)}
+#cal td.w.f.mk-p{background:linear-gradient(to bottom right,var(--feiertag) 49%,#fff 49% 51%,#0a1ee6 51%)}
+#cal td.w.f.mk-g{background:linear-gradient(to bottom right,var(--feiertag) 49%,#1d2a2f 49% 51%,#fff200 51%)}
+#cal td.w.v.mk-r{background:linear-gradient(to bottom right,var(--ferien) 49%,#fff 49% 51%,#6e6e6e 51%)}
+#cal td.w.v.mk-p{background:linear-gradient(to bottom right,var(--ferien) 49%,#fff 49% 51%,#0a1ee6 51%)}
+#cal td.w.v.mk-g{background:linear-gradient(to bottom right,var(--ferien) 49%,#1d2a2f 49% 51%,#fff200 51%)}
 .legend i.mu-r{background:#6e6e6e}.legend i.mu-p{background:#0a1ee6}.legend i.mu-g{background:#fff200}
 .legend i.mu-r,.legend i.mu-p,.legend i.mu-g{border:1px solid #1d2a2f}
 #cal .bl{position:absolute;left:3px;right:3px;display:flex;align-items:center;justify-content:center;pointer-events:none;border-radius:4px;font-size:11px;font-weight:700;line-height:1;color:#1d2a2f;margin-top:2px;box-sizing:border-box;border-bottom:4px solid transparent;background-clip:padding-box!important}
@@ -140,7 +147,7 @@ td.b .bk span{display:block}
     <span><i style="background:var(--feiertag)"></i>Feiertag NRW</span>
     <span class="priv"><i class="mu-r"></i>Restabfall</span>
     <span class="priv"><i class="mu-p"></i>Altpapier</span>
-    <span class="priv"><i class="mu-g"></i>Gelber Sack</span>
+    <span class="priv"><i class="mu-g"></i>Gelbe Tonne</span>
     <span><i style="background:var(--ferien)"></i>Ferien NRW</span>
   </div>
 </header>
@@ -218,9 +225,9 @@ td.b .bk span{display:block}
 // Feiertage NRW (Einzeltage) und Ferien NRW (Von, Bis) laut Originaldokument
 const FEIERTAGE = ["2026-01-01", "2026-04-03", "2026-04-05", "2026-04-06", "2026-05-01", "2026-05-14", "2026-05-24", "2026-05-25", "2026-06-04", "2026-10-03", "2026-11-01", "2026-12-25", "2026-12-26", "2027-01-01", "2027-03-26", "2027-03-28", "2027-03-29", "2027-05-01", "2027-05-06", "2027-05-16", "2027-05-17", "2027-05-27", "2027-10-03", "2027-11-01", "2027-12-25", "2027-12-26", "2028-01-01", "2028-04-14", "2028-04-16", "2028-04-17", "2028-05-01", "2028-05-25", "2028-06-04", "2028-06-05", "2028-06-15", "2028-10-03", "2028-11-01", "2028-12-25", "2028-12-26"];
 const FERIEN = [["2026-03-30", "2026-04-12"], ["2026-07-20", "2026-09-01"], ["2026-10-19", "2026-10-31"], ["2026-12-23", "2027-01-06"], ["2027-03-20", "2027-04-04"], ["2027-05-18", "2027-05-18"], ["2027-07-17", "2027-08-31"], ["2027-10-23", "2027-11-07"], ["2027-12-24", "2027-12-31"], ["2028-01-01", "2028-01-08"], ["2028-04-10", "2028-04-22"], ["2028-07-10", "2028-08-22"], ["2028-10-23", "2028-11-04"], ["2028-12-21", "2028-12-31"]];
-// Müllabfuhr (nur mit Passwort sichtbar): r = Restabfall, p = Altpapier, g = Gelber Sack
+// Müllabfuhr (nur mit Passwort sichtbar): r = Restabfall, p = Altpapier, g = Gelbe Tonne
 const MUELL={r:["2027-01-02", "2027-01-29", "2027-02-26", "2027-03-25", "2027-04-23", "2027-05-22", "2027-06-18", "2027-07-16", "2027-08-13", "2027-09-10", "2027-10-08", "2027-11-06", "2027-12-03", "2027-12-31"],p:["2027-01-15", "2027-02-12", "2027-03-12", "2027-04-09", "2027-05-08", "2027-06-04", "2027-07-02", "2027-07-30", "2027-08-27", "2027-09-24", "2027-10-22", "2027-11-19", "2027-12-17"],g:["2027-01-12", "2027-01-26", "2027-02-09", "2027-02-23", "2027-03-09", "2027-03-22", "2027-04-06", "2027-04-20", "2027-05-04", "2027-05-19", "2027-06-01", "2027-06-15", "2027-06-29", "2027-07-13", "2027-07-27", "2027-08-10", "2027-08-24", "2027-09-07", "2027-09-21", "2027-10-05", "2027-10-19", "2027-11-03", "2027-11-16", "2027-11-30", "2027-12-14", "2027-12-28"]};
-const MNAME={r:"Restabfall",p:"Altpapier",g:"Gelber Sack"};
+const MNAME={r:"Restabfall",p:"Altpapier",g:"Gelbe Tonne"};
 function muell(s){return PUBLIC?[]:Object.keys(MUELL).filter(k=>MUELL[k].includes(s))}
 const REPO="Matzel92/haus-am-see", FILE="data.enc.json";
 // --- crypto ---
