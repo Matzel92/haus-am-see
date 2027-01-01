@@ -103,6 +103,10 @@ td.b{position:relative;padding:0;background:var(--belegt);color:#fff;font-weight
 td.b .bk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1}
 td.b .bk span{display:block}
 :root{--belegt:#5b6b78}
+#cal td.w{position:relative}
+i.mu{position:absolute;top:0;bottom:0;width:6px;border:1px solid #1d2a2f;box-shadow:0 0 0 1px #fff}
+.mu-r{background:#8c8c8c}.mu-p{background:#0a1ee6}.mu-g{background:#ffee33}
+.legend i.mu-r,.legend i.mu-p,.legend i.mu-g{border:1px solid #1d2a2f}
 </style>
 </head>
 <body>
@@ -127,6 +131,9 @@ td.b .bk span{display:block}
     <span class="priv"><i style="background:var(--intern)"></i>Belegt intern</span>
     <span class="priv"><i style="background:var(--extern)"></i>Belegt extern</span>
     <span><i style="background:var(--feiertag)"></i>Feiertag NRW</span>
+    <span class="priv"><i class="mu-r"></i>Restabfall</span>
+    <span class="priv"><i class="mu-p"></i>Altpapier</span>
+    <span class="priv"><i class="mu-g"></i>Gelber Sack</span>
     <span><i style="background:var(--ferien)"></i>Ferien NRW</span>
   </div>
 </header>
@@ -204,6 +211,10 @@ td.b .bk span{display:block}
 // Feiertage NRW (Einzeltage) und Ferien NRW (Von, Bis) laut Originaldokument
 const FEIERTAGE = ["2026-01-01", "2026-04-03", "2026-04-05", "2026-04-06", "2026-05-01", "2026-05-14", "2026-05-24", "2026-05-25", "2026-06-04", "2026-10-03", "2026-11-01", "2026-12-25", "2026-12-26", "2027-01-01", "2027-03-26", "2027-03-28", "2027-03-29", "2027-05-01", "2027-05-06", "2027-05-16", "2027-05-17", "2027-05-27", "2027-10-03", "2027-11-01", "2027-12-25", "2027-12-26", "2028-01-01", "2028-04-14", "2028-04-16", "2028-04-17", "2028-05-01", "2028-05-25", "2028-06-04", "2028-06-05", "2028-06-15", "2028-10-03", "2028-11-01", "2028-12-25", "2028-12-26"];
 const FERIEN = [["2026-03-30", "2026-04-12"], ["2026-07-20", "2026-09-01"], ["2026-10-19", "2026-10-31"], ["2026-12-23", "2027-01-06"], ["2027-03-20", "2027-04-04"], ["2027-05-18", "2027-05-18"], ["2027-07-17", "2027-08-31"], ["2027-10-23", "2027-11-07"], ["2027-12-24", "2027-12-31"], ["2028-01-01", "2028-01-08"], ["2028-04-10", "2028-04-22"], ["2028-07-10", "2028-08-22"], ["2028-10-23", "2028-11-04"], ["2028-12-21", "2028-12-31"]];
+// Müllabfuhr (nur mit Passwort sichtbar): r = Restabfall, p = Altpapier, g = Gelber Sack
+const MUELL={r:["2027-01-02", "2027-01-29", "2027-02-26", "2027-03-25", "2027-04-23", "2027-05-22", "2027-06-18", "2027-07-16", "2027-08-13", "2027-09-10", "2027-10-08", "2027-11-06", "2027-12-03", "2027-12-31"],p:["2027-01-15", "2027-02-12", "2027-03-12", "2027-04-09", "2027-05-08", "2027-06-04", "2027-07-02", "2027-07-30", "2027-08-27", "2027-09-24", "2027-10-22", "2027-11-19", "2027-12-17"],g:["2027-01-12", "2027-01-26", "2027-02-09", "2027-02-23", "2027-03-09", "2027-03-22", "2027-04-06", "2027-04-20", "2027-05-04", "2027-05-19", "2027-06-01", "2027-06-15", "2027-06-29", "2027-07-13", "2027-07-27", "2027-08-10", "2027-08-24", "2027-09-07", "2027-09-21", "2027-10-05", "2027-10-19", "2027-11-03", "2027-11-16", "2027-11-30", "2027-12-14", "2027-12-28"]};
+const MNAME={r:"Restabfall",p:"Altpapier",g:"Gelber Sack"};
+function muell(s){return PUBLIC?[]:Object.keys(MUELL).filter(k=>MUELL[k].includes(s))}
 const REPO="Matzel92/haus-am-see", FILE="data.enc.json";
 // --- crypto ---
 const b64=u=>{let s="";for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
@@ -253,7 +264,8 @@ function render(){
       const s=ymd(dt),wd=dt.getDay();
       let wc="w"+(wd===0||wd===6?" sw":"");
       if(FEIERTAGE.includes(s))wc+=" f";else if(FERIEN.some(r=>r[0]<=s&&r[1]>=s))wc+=" v";
-      h+=`<td class="${wc}${s===t?" today":""}" data-date="${s}"${wd===1?` title="Kalenderwoche ${kw(dt)}"`:""}>${WT[wd]}${wd===1?`<span class="kw">${kw(dt)}</span>`:""}</td>`;
+      const mu=muell(s),mt=mu.map(k=>MNAME[k]).join(", "),wt=[wd===1?"Kalenderwoche "+kw(dt):"",mt?"Abholung: "+mt:""].filter(Boolean).join(" · ");
+      h+=`<td class="${wc}${s===t?" today":""}" data-date="${s}"${wt?` title="${wt}"`:""}${mt?` data-muell="${fmt(s)}: ${mt}"`:""}>${WT[wd]}${wd===1?`<span class="kw">${kw(dt)}</span>`:""}${mu.map((k,x)=>`<i class="mu mu-${k}" style="left:${x*6}px"></i>`).join("")}</td>`;
       const i=find(s);
       if(i===null){const fn=feiertagName(s);h+=fn?`<td class="hn${s===t?" cur":""}" data-date="${s}" title="${esc(fn)}"><div class="bk" data-fs="11"><span>${esc(fn)}</span></div></td>`:(s===t?`<td class="cur" data-date="${s}"></td>`:`<td data-date="${s}"></td>`);continue}
       const first=d===1||find(ymd(new Date(year,m,d-1)))!==i;
@@ -359,9 +371,9 @@ $("cal").addEventListener("click",e=>{
   }
   const bk=e.target.closest("td[data-bi]");
   if(bk&&editing()&&!pick){openPop(+bk.dataset.bi,false,[]);return}
-  const td=e.target.closest("td[data-tip]");const tip=$("tip");clearTimeout(tipT);
+  const td=e.target.closest("td[data-tip],td[data-muell]");const tip=$("tip");clearTimeout(tipT);
   if(!td){tip.classList.add("hidden");return}
-  tip.textContent=td.dataset.tip;tip.classList.remove("hidden");tipT=setTimeout(()=>tip.classList.add("hidden"),5000)});
+  tip.textContent=td.dataset.tip||"Abholung "+td.dataset.muell;tip.classList.remove("hidden");tipT=setTimeout(()=>tip.classList.add("hidden"),5000)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(pickFor!==null){const i=pickFor,nw=pickIsNew;pickFor=null;hideIdx=-1;pick=null;clearSel();$("tip").classList.add("hidden");render();openPop(i,nw,[])}else if(pop){closePop(true)}else if(pick){pick=null;clearSel();$("tip").classList.add("hidden")}}});
 function renderStats(){
   const per=MONATE.map(()=>({i:0,e:0,n:0}));
