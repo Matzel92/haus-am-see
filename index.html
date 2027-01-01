@@ -103,9 +103,13 @@ td.b{position:relative;padding:0;background:var(--belegt);color:#fff;font-weight
 td.b .bk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1}
 td.b .bk span{display:block}
 :root{--belegt:#5b6b78}
-#cal td.w{position:relative}
-i.mu{position:absolute;top:0;bottom:0;width:6px;border:1px solid #1d2a2f;box-shadow:0 0 0 1px #fff}
-.mu-r{background:#8c8c8c}.mu-p{background:#0a1ee6}.mu-g{background:#ffee33}
+#cal td.w.mk-r{background:#6e6e6e;color:#fff;border:2px solid #333;font-weight:700}
+#cal td.w.mk-p{background:#0a1ee6;color:#fff;border:2px solid #050f80;font-weight:700}
+#cal td.w.mk-g{background:#fff200;color:#1d2a2f;border:2px solid #1d2a2f;font-weight:700}
+#cal td.w.today[class*="mk-"]{box-shadow:inset 0 0 0 2px #fff}
+#cal td.tn-r{background:#d6d6d6}#cal td.tn-p{background:#cdd2fb}#cal td.tn-g{background:#fffab0}
+#cal td.tn .bk{color:#1d2a2f;font-weight:700}
+.legend i.mu-r{background:#6e6e6e}.legend i.mu-p{background:#0a1ee6}.legend i.mu-g{background:#fff200}
 .legend i.mu-r,.legend i.mu-p,.legend i.mu-g{border:1px solid #1d2a2f}
 </style>
 </head>
@@ -265,9 +269,12 @@ function render(){
       let wc="w"+(wd===0||wd===6?" sw":"");
       if(FEIERTAGE.includes(s))wc+=" f";else if(FERIEN.some(r=>r[0]<=s&&r[1]>=s))wc+=" v";
       const mu=muell(s),mt=mu.map(k=>MNAME[k]).join(", "),wt=[wd===1?"Kalenderwoche "+kw(dt):"",mt?"Abholung: "+mt:""].filter(Boolean).join(" · ");
-      h+=`<td class="${wc}${s===t?" today":""}" data-date="${s}"${wt?` title="${wt}"`:""}${mt?` data-muell="${fmt(s)}: ${mt}"`:""}>${WT[wd]}${wd===1?`<span class="kw">${kw(dt)}</span>`:""}${mu.map((k,x)=>`<i class="mu mu-${k}" style="left:${x*6}px"></i>`).join("")}</td>`;
+      h+=`<td class="${wc}${mu.length?" mk-"+mu[0]:""}${s===t?" today":""}" data-date="${s}"${wt?` title="${wt}"`:""}${mt?` data-muell="${fmt(s)}: ${mt}"`:""}>${WT[wd]}${wd===1?`<span class="kw">${kw(dt)}</span>`:""}</td>`;
       const i=find(s);
-      if(i===null){const fn=feiertagName(s);h+=fn?`<td class="hn${s===t?" cur":""}" data-date="${s}" title="${esc(fn)}"><div class="bk" data-fs="11"><span>${esc(fn)}</span></div></td>`:(s===t?`<td class="cur" data-date="${s}"></td>`:`<td data-date="${s}"></td>`);continue}
+      if(i===null){
+        const fn=feiertagName(s),txt=[fn,mt].filter(Boolean).join(" · ");
+        const cls=[txt?"hn":"",mu.length?"tn tn-"+mu[0]:"",s===t?"cur":""].filter(Boolean).join(" ");
+        h+=`<td class="${cls}" data-date="${s}"${txt?` title="${esc(txt)}"`:""}${mt?` data-muell="${fmt(s)}: ${mt}"`:""}>${txt?`<div class="bk" data-fs="11"><span>${esc(txt)}</span></div>`:""}</td>`;continue}
       const first=d===1||find(ymd(new Date(year,m,d-1)))!==i;
       if(!first)continue;
       let n=1;const dim=new Date(year,m+1,0).getDate();
